@@ -1,5 +1,13 @@
 # Foundation Layer — logger.py, config.py, exceptions.py
 
+> **Note:** these three files originally lived in a flat `app/` folder.
+> After restructuring into the `worker/` + `fim/` modular monolith (see
+> `ARCHITECTURE.md`), `logger.py` and `exceptions.py` moved to `shared/`
+> since both services use them unchanged. `config.py` split into a
+> `shared/config.py` base class plus a service-specific `worker/config.py`
+> / `fim/config.py` that extends it. The explanations below are otherwise
+> unchanged — the reasoning still applies exactly the same way.
+
 These three files are the base every other layer depends on. They contain
 zero business logic — no clothing detection, no outfit scoring, no AI calls.
 They exist to solve problems every backend project has, regardless of what
@@ -30,7 +38,7 @@ bottom of the dependency graph.
 
 ---
 
-## 1. `app/logger.py`
+## 1. `shared/logger.py`
 
 ### What problem it solves
 
@@ -120,7 +128,7 @@ twice if the root logger also has a handler configured.
 ### Usage anywhere in the project
 
 ```python
-from app.logger import setup_logger
+from shared.logger import setup_logger
 logger = setup_logger(__name__)
 
 logger.info("Starting clothing detection for user_abc123")
@@ -135,7 +143,7 @@ Output:
 
 ---
 
-## 2. `app/config.py`
+## 2. `shared/config.py`
 
 ### What problem it solves
 
@@ -210,14 +218,14 @@ settings = Settings()
 ```
 
 This line runs exactly once — the first time any file does
-`from app.config import settings`. Every other file that imports
+`from shared.config import settings`. Every other file that imports
 `settings` afterward gets the same object. Never write `Settings()`
 anywhere else in the project.
 
 ### Usage anywhere in the project
 
 ```python
-from app.config import settings
+from shared.config import settings
 
 print(settings.aws_bucket_name)
 print(settings.debug)
@@ -225,7 +233,7 @@ print(settings.debug)
 
 ---
 
-## 3. `app/exceptions.py`
+## 3. `shared/exceptions.py`
 
 ### What problem it solves
 

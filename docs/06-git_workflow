@@ -142,10 +142,22 @@ This replays your feature branch's commits on top of the current
 main      → f5d2985  "first commit"
 develop   → merged with feature/fastapi-skeleton
               (logger.py, config.py, exceptions.py, ARCHITECTURE.md,
-               docs/03-foundation-layer.md)
+               docs/03-foundation-layer.md, docs/06-git-workflow.md)
 ```
 
-Next feature branch should be created from `develop`:
+Since then, the project was restructured from a flat `app/` layout
+into a two-service modular monolith (`worker/` + `fim/` + `shared/`)
+after aligning with the backend team's system architecture — see
+`ARCHITECTURE.md` and `docs/08-worker-fim-restructure.md` for the
+full reasoning. This restructure should land as its own feature
+branch:
+
+```bash
+git checkout develop
+git checkout -b feature/worker-fim-restructure
+```
+
+Next feature branch after that should be created from `develop`:
 
 ```bash
 git checkout develop
