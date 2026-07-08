@@ -1,5 +1,5 @@
 """
-app/exceptions.py
+shared/exceptions.py
 
 Custom domain exceptions for Séréndeva.
 
@@ -10,14 +10,14 @@ bubble up separately.
 
 Usage in a usecase or adapter:
 
-    from app.exceptions import ImageDownloadError
+    from shared.exceptions import ImageDownloadError
 
     if not image_bytes:
         raise ImageDownloadError(f"Could not download image from {url}")
 
 Usage in a route:
 
-    from app.exceptions import SerendevaException
+    from shared.exceptions import SerendevaException
 
     try:
         result = await usecase.execute(request)

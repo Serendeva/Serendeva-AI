@@ -1,5 +1,5 @@
 """
-app/logger.py
+shared/logger.py
 Centralised logging configuration for the whole project.
 Usage in any file:
  
@@ -11,7 +11,7 @@ Usage in any file:
     logger.error("Something failed")
  
 __name__ automatically becomes the module path, e.g.
-"app.usecases.detect_clothing" — so every log line tells you
+"worker.usecases.detect_clothing" — so every log line tells you
 exactly which file it came from.
  
 This file has zero dependencies on the rest of the project.
