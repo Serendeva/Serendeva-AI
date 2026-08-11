@@ -2,7 +2,7 @@
 only the classifier adapter behind the port changes."""
 from fastapi import APIRouter, Depends, HTTPException
 from worker.schemas.clothing import ClothingDetectRequest, ClothingDetectResponse
-from worker.usecases.detect_clothing import DetectClothingUseCase
+from worker.ports.inbound.detect_clothing_port import DetectClothingPort
 from worker.dependencies.clothing import get_detect_clothing_usecase
 from shared.exceptions import SerendevaException
 
@@ -12,7 +12,7 @@ router = APIRouter(prefix="/detect-clothing", tags=["clothing"])
 @router.post("", response_model=ClothingDetectResponse)
 async def detect_clothing(
     request: ClothingDetectRequest,
-    usecase: DetectClothingUseCase = Depends(get_detect_clothing_usecase),
+    usecase: DetectClothingPort = Depends(get_detect_clothing_usecase),
 ) -> ClothingDetectResponse:
     try:
         return await usecase.execute(request)

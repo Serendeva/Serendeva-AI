@@ -12,7 +12,7 @@ Read in this order:
 | 01 | `01-getting-started.md` | *(not yet written)* — clone, install, run both services locally |
 | 02 | `02-project-structure.md` | *(not yet written)* — folder-by-folder tour of `worker/`, `fim/`, `shared/` |
 | 03 | [`03-foundation-layer.md`](./03-foundation-layer.md) | Deep dive on `shared/logger.py`, `shared/config.py`, `shared/exceptions.py` |
-| 04 | `04-ai-pipelines.md` | *(not yet written)* — the 7 pipelines end to end, worker/ and fim/ |
+| 04 | [`04-ai-pipelines.md`](./04-ai-pipelines.md) | All 6 endpoints end to end — request lifecycle, DI wiring, per-endpoint build recipes |
 | 05 | `05-model-phases.md` | *(not yet written)* — Phase 1/2/3 roadmap, which adapter handles what |
 | 06 | [`06-git-workflow.md`](./06-git-workflow.md) | Branching strategy — main / develop / feature |
 | 07 | [`07-event-driven-decision.md`](./07-event-driven-decision.md) | Why every endpoint goes through NestJS's BullMQ queue |

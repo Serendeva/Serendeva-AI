@@ -8,8 +8,11 @@ Run locally with:
 """
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 from worker.config import settings
 from shared.logger import setup_logger
@@ -32,9 +35,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+STATIC_DIR = Path(__file__).parent / "static"
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
 app.include_router(health.router)
 
 app.include_router(clothing.router)
 app.include_router(garment_mesh.router)
 app.include_router(body_scan.router)
 app.include_router(size_estimate.router)
+
+
+@app.get("/", response_class=FileResponse)
+async def root():
+    return FileResponse(str(STATIC_DIR / "index.html"))

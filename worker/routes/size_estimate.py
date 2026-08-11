@@ -1,7 +1,7 @@
 """POST /estimate-size — Phase 2."""
 from fastapi import APIRouter, Depends, HTTPException
 from worker.schemas.size_estimate import EstimateSizeRequest, EstimateSizeResponse
-from worker.usecases.estimate_size import EstimateSizeUseCase
+from worker.ports.inbound.estimate_size_port import EstimateSizePort
 from worker.dependencies.size_estimate import get_estimate_size_usecase
 from shared.exceptions import SerendevaException
 
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/estimate-size", tags=["size-estimate"])
 @router.post("", response_model=EstimateSizeResponse)
 async def estimate_size(
     request: EstimateSizeRequest,
-    usecase: EstimateSizeUseCase = Depends(get_estimate_size_usecase),
+    usecase: EstimateSizePort = Depends(get_estimate_size_usecase),
 ) -> EstimateSizeResponse:
     try:
         return await usecase.execute(request)

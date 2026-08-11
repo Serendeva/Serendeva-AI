@@ -1,7 +1,7 @@
 """POST /suggest-outfit — 0.5-1 second."""
 from fastapi import APIRouter, Depends, HTTPException
 from fim.schemas.outfit import OutfitSuggestRequest, OutfitSuggestResponse
-from fim.usecases.suggest_outfit import SuggestOutfitUseCase
+from fim.ports.inbound.suggest_outfit_port import SuggestOutfitPort
 from fim.dependencies.outfit import get_suggest_outfit_usecase
 from shared.exceptions import SerendevaException
 
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/suggest-outfit", tags=["outfit"])
 @router.post("", response_model=OutfitSuggestResponse)
 async def suggest_outfit(
     request: OutfitSuggestRequest,
-    usecase: SuggestOutfitUseCase = Depends(get_suggest_outfit_usecase),
+    usecase: SuggestOutfitPort = Depends(get_suggest_outfit_usecase),
 ) -> OutfitSuggestResponse:
     try:
         return await usecase.execute(request)
