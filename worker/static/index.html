@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Welcome to Sérén.ai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+  :root{
+    --ink: #241030;
+    --creme: #F3E6C8;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html,body{
+    height:100%;
+    background:
+      radial-gradient(120vmax 120vmax at 50% 55%, #2E1440 0%, var(--ink) 55%, #1A0A24 100%);
+    overflow:hidden;
+  }
+
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+  }
+
+  .stage{
+    position:relative;
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .glow{
+    position:absolute;
+    width:60vmin;
+    height:60vmin;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(243,230,200,0.12) 0%, rgba(243,230,200,0) 70%);
+    opacity:0;
+    transform:scale(0.6);
+    animation: breatheLoop 7s ease-in-out infinite;
+  }
+
+  @keyframes breatheLoop{
+    0%{   opacity:0;    transform:scale(0.6); }
+    18%{  opacity:0.9;  transform:scale(1); }
+    50%{  opacity:1;    transform:scale(1.08); }
+    82%{  opacity:0.9;  transform:scale(1); }
+    100%{ opacity:0;    transform:scale(0.6); }
+  }
+
+  h1{
+    position:relative;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    font-size:clamp(3rem, 9vw, 7.5rem);
+    font-weight:400;
+    letter-spacing:0.01em;
+    color:var(--creme);
+  }
+
+  .word{
+    display:flex;
+    margin:0 0.28em 0 0;
+    white-space:pre;
+  }
+
+  .char{
+    display:inline-block;
+    opacity:0;
+    filter:blur(14px);
+    transform:translateY(28px) scale(0.92);
+    animation: charLoop 7s ease-in-out infinite;
+  }
+
+  @keyframes charLoop{
+    0%   { opacity:0; filter:blur(14px); transform:translateY(28px) scale(0.92); }
+    10%  { opacity:1; filter:blur(0);    transform:translateY(0) scale(1); }
+    70%  { opacity:1; filter:blur(0);    transform:translateY(0) scale(1); }
+    85%  { opacity:0; filter:blur(10px); transform:translateY(-16px) scale(1.04); }
+    100% { opacity:0; filter:blur(14px); transform:translateY(28px) scale(0.92); }
+  }
+
+  .rule{
+    position:absolute;
+    bottom:-0.7em;
+    left:50%;
+    height:1px;
+    width:0;
+    background:var(--creme);
+    opacity:0;
+    transform:translateX(-50%);
+    animation: ruleLoop 7s ease-in-out infinite;
+    animation-delay:0.2s;
+  }
+
+  @keyframes ruleLoop{
+    0%,14%  { width:0;   opacity:0; }
+    26%     { width:38%; opacity:0.55; }
+    70%     { width:38%; opacity:0.55; }
+    85%     { width:0;   opacity:0; }
+    100%    { width:0;   opacity:0; }
+  }
+
+  .particle{
+    position:absolute;
+    border-radius:50%;
+    background:var(--creme);
+    opacity:0;
+    animation: drift linear infinite, fadeParticle 6s ease-in-out infinite;
+  }
+
+  @keyframes drift{
+    from{ transform:translateY(0); }
+    to{ transform:translateY(-120vh); }
+  }
+  @keyframes fadeParticle{
+    0%,100%{ opacity:0; }
+    50%{ opacity:0.18; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .char, .glow, .rule, .particle{ animation:none !important; opacity:1 !important; filter:none !important; transform:none !important; }
+    .rule{ width:38% !important; opacity:0.55 !important; }
+    .particle{ opacity:0 !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="glow"></div>
+  <h1 id="headline"></h1>
+</div>
+
+<script>
+  const text = "Welcome to Sérén.ai";
+  const headline = document.getElementById('headline');
+  const words = text.split(' ');
+  let globalIndex = 0;
+  const baseDelay = 0.1;
+  const stagger = 0.035;
+
+  words.forEach((word) => {
+    const wordSpan = document.createElement('span');
+    wordSpan.className = 'word';
+    [...word].forEach((ch) => {
+      const charSpan = document.createElement('span');
+      charSpan.className = 'char';
+      charSpan.textContent = ch;
+      charSpan.style.animationDelay = (baseDelay + globalIndex * stagger) + 's';
+      wordSpan.appendChild(charSpan);
+      globalIndex++;
+    });
+    headline.appendChild(wordSpan);
+  });
+
+  const rule = document.createElement('div');
+  rule.className = 'rule';
+  headline.appendChild(rule);
+
+  const stage = document.getElementById('stage');
+  const count = 22;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random()*3 + 1;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.top = 100 + Math.random()*20 + 'vh';
+    p.style.animationDuration = (14 + Math.random()*12) + 's, ' + (4 + Math.random()*3) + 's';
+    p.style.animationDelay = (Math.random()*10) + 's, ' + (Math.random()*6) + 's';
+    stage.appendChild(p);
+  }
+</script>
+
+</body>
+</html>
