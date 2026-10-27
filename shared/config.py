@@ -10,7 +10,7 @@ and adds only the fields that service specifically needs.
     from shared.config import BaseAppSettings
 
     class Settings(BaseAppSettings):
-        AWS_ACCESS_KEY_ID: str = ""
+        R2_ACCESS_KEY_ID: str = ""
         ANTHROPIC_API_KEY: str = ""
         # ...worker-only fields
 

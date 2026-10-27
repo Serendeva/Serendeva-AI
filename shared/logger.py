@@ -3,7 +3,7 @@ shared/logger.py
 Centralised logging configuration for the whole project.
 Usage in any file:
  
-    from app.logger import setup_logger
+    from shared.logger import setup_logger
     logger = setup_logger(__name__)
  
     logger.info("Something happened")

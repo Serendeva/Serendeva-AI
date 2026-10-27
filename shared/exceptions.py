@@ -45,7 +45,7 @@ class SerendevaException(Exception):
 # ── Clothing detection errors ────────────────────────────────────────────────
 
 class ImageDownloadError(SerendevaException):
-    """Raised when an image cannot be downloaded from S3."""
+    """Raised when an image cannot be downloaded from Cloudflare R2."""
     pass
 
 
@@ -88,5 +88,5 @@ class InvalidQRDataError(SerendevaException):
 # ── Storage errors ─────────────────────────────────────────────────────────────
 
 class StorageUploadError(SerendevaException):
-    """Raised when uploading a file (avatar, processed image) to S3 fails."""
+    """Raised when uploading a file (avatar, processed image) to Cloudflare R2 fails."""
     pass
