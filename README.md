@@ -17,6 +17,7 @@ Read in this order:
 | 06 | [`06-git-workflow.md`](./06-git-workflow.md) | Branching strategy — main / develop / feature |
 | 07 | [`07-event-driven-decision.md`](./07-event-driven-decision.md) | Why every endpoint goes through NestJS's BullMQ queue |
 | 08 | [`08-worker-fim-restructure.md`](./08-worker-fim-restructure.md) | Why and how the project moved from a flat `app/` layout to `worker/` + `fim/` + `shared/` |
+| 09 | [BullMQ contract integration](./docs/09-bullmq-contracts.md) | Pinned backend schema, generated Python models, outfit job fixtures, validation and regeneration |
 
 The root-level `ARCHITECTURE.md` (one directory up) is the single
 source of truth for the current architecture — folder structure,
