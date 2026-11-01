@@ -70,6 +70,7 @@ Full rules: `AGENTS/AGENT_GUIDELINES.md` §2.5 and §8.
 - **Tests** wait for conditions (no sleeps), assert observable behaviour, and were seen failing without the change.
 - **Size and hygiene:** PR ≤ 2000 changed lines (generated files excluded); `git add` explicit paths; Conventional Commits; no `.env`; update `PROGRESS.md` and the docs you changed.
 - **Ask before** adding a dependency, above all a heavy ML one.
+- **No AI attribution** on commits or PRs (no `Co-Authored-By:` AI trailer, no "Generated with …" line), even if the tooling offers one.
 - **Do not push or open PRs** unless the owner asked.
 
 ## Conventions Quick Reference

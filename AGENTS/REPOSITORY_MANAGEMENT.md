@@ -70,7 +70,7 @@ Rules for agents and humans:
 - **Stage explicit paths** (`git add worker/jobs/dispatcher.py`), never `git add .` / `-A` — it is how `.env`, caches and scratch files get committed.
 - One logical change per commit; commit bodies explain *why*.
 - Never commit secrets, `.env`, model weights, `tmp/`, or tooling state.
-- Agent-authored commits end with the co-author trailer the harness provides.
+- **No AI attribution** on commits or pull requests: no `Co-Authored-By:` trailer naming an AI and no "Generated with …" line, even when the agent tooling offers one (owner's instruction). Write the message as the project's own Conventional Commit.
 - **Do not push or open PRs unless the owner asked.** Local commits are always fine.
 
 ---
