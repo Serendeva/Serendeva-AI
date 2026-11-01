@@ -73,7 +73,7 @@ Ordered by dependency (a later item needs the earlier ones):
 5. **`avatar:generate`:** the live avatar flow, photo-based or measurements-based: MediaPipe landmarks, a Phase 1 mesh builder, photo deletion with the `photosDeleted` attestation, final objects written last.
 6. **`avatar:render-try-on`:** provider-backed try-on render (needs 3 and 5).
 7. **`garment:generate-3d`** (optional, behind a platform flag), **`catalog:process`** with Stage 2 (needs the platform's vendor module and a `catalog` listener).
-8. **`body:measure`:** only if the product wants a separate measurement step; the platform has no producer or listener for it today.
+8. **`body:measure`:** the platform now produces it (`POST /users/me/body-metrics/detect`, platform PR #99, merged 2026-11-01) and listens to the `body` queue, so a photo measurement request waits in the queue until this handler exists. Share the landmark adapter with `avatar:generate`.
 9. **Phase 2 models**, observability, Droplet B hardening.
 
 Per-job build plans: [`HANDLER_GUIDE.md`](./HANDLER_GUIDE.md). The authoritative status is `PROGRESS.md`.

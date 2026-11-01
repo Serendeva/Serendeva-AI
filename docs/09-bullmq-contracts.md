@@ -186,8 +186,8 @@ the backend distinguishes the envelope's domain status from BullMQ's queue state
 1. Real adapters and handlers for the pending job types, using `ObjectStorePort` for assets and
    deleting body photos (`photosDeleted: true`).
 2. Replace the mock scorer behind `outfit:recommend`.
-3. Platform side (not changed here): `QueueEventsListener` listens to `garment`, `avatar` and `outfit`
-   only, so results from the `body` and `catalog` queues would not be persisted.
+3. Platform side (not changed here): `QueueEventsListener` listens to `garment`, `body`, `avatar` and
+   `outfit`, so results from the `catalog` queue would not be persisted.
 
 ## Running in Docker
 

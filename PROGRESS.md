@@ -65,7 +65,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 | 4 | `avatar:render-try-on` | `avatar` | [ ] | Enqueued; listens; accepts keys only inside the try-on job folder | Try-on provider (Replicate IDM-VTON planned); needs 1 and 3 |
 | 5 | `garment:generate-3d` | `garment` | [ ] | Contract only, behind a flag; **not verified** whether anything enqueues it | Mesh provider |
 | 6 | `catalog:process` | `catalog` | [ ] | Contract only; vendor module not built; **no `catalog` listener** | Reuse the garment pipeline; platform listener first |
-| 7 | `body:measure` | `body` | [ ] | **No producer and no listener** | Not on the MVP path (photo avatar covers it); share the landmark adapter with `avatar:generate` |
+| 7 | `body:measure` | `body` | [ ] | Producer (`POST /users/me/body-metrics/detect`) and `body` listener merged 2026-11-01 (platform PR #99); requests wait QUEUED | Landmark adapter shared with `avatar:generate`; reference-object scale; photo deletion + `photosDeleted` |
 
 ## 4. Storage
 
@@ -97,8 +97,8 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 
 ## 7. Known Cross-Repo Gaps (platform side — not changed here)
 
-- The API's `QueueEventsListener` listens to `garment`, `avatar`, `outfit` only; results from `body` and `catalog` would not be persisted.
-- No platform code enqueues `body:measure`.
+- The API's `QueueEventsListener` listens to `garment`, `body`, `avatar`, `outfit`; results from `catalog` would not be persisted.
+- `body:measure` has a producer since platform PR #99 (2026-11-01). It rejects results below confidence 0.5 (placeholder floor, to tune against the real worker) and refuses `referenceObject: NONE`.
 - The platform documents an R2 pointer for snapshots over 100 KB (`{ "inputKey": "tmp/jobs/{jobId}/input.json" }`, `CONTRACTS_AND_EVENTS.md` §3.1) but it is **not in the schema and not produced yet** (no hits in the platform's API or types). A very large wardrobe is a platform-side concern first; this worker would reject the pointer shape as malformed.
 - The API accepts a non-numeric `JWT_*_TTL` (for example `15m`) silently, producing instantly-expiring tokens; the rig must use seconds.
 - `serendeva-platform/PROGRESS.md` said "the AI worker does not exist yet" and listed "Worker reads `envelope.data`" as open. Corrected on 2026-11-01 (platform docs only, uncommitted there; see its §2.9 for the platform-side actions this repo surfaced).
@@ -126,6 +126,7 @@ Open decisions for the owner are collected in `AGENTS/HANDLER_GUIDE.md` §5 (bac
 
 ## 10. Changelog
 
+- 2026-11-01 — Platform PR #99 merged: `body:measure` now has a producer and a listener; updated the handler table, cross-repo gaps and the related architecture, contract, project-idea and handler-guide text. Docs only.
 - 2026-11-01 — Docs audit against the code and the platform: corrected stale R2 key paths (avatar, try-on, body photos) and the low-confidence rule in `CONTRACTS_AND_EVENTS.md` and `DATA_LIFECYCLE.md`; recorded that `avatar:generate` carries body photos; added `AGENTS/HANDLER_GUIDE.md` and `docs/README.md`; added the completion summary, technical debt and cross-repo gaps to this file. Docs only. Verified: contract check and 108 tests pass on Python 3.12 in the container.
 - 2026-11-01 — Added `AGENTS/` documentation set (guidelines, architecture, contracts, code standards, security, data lifecycle, operations, tech stack, folder structure, repository management, testing, project idea), `CLAUDE.md`, `AGENTS.md` and this tracker. Docs only; no code change.
 - 2026-11-01 — Queue consumer, dispatcher, outfit handler, R2 adapter, callback client, Docker and compose, docs for the queue protocol; verified `outfit:recommend` end to end against the real platform API, Postgres and Redis.

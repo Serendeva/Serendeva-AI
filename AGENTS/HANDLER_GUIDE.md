@@ -47,7 +47,7 @@ Ordered by what the platform and the apps are waiting on (the platform already e
 | 4 | `avatar:render-try-on` | Needs 1 and 3 (processed garment images, an avatar mesh) |
 | 5 | `garment:generate-3d` | Optional (`options.generate3d` defaults to false); confirm the platform enqueues it before investing |
 | 6 | `catalog:process` | Needs the platform's vendor module and a `catalog` queue listener; reuses the `garment:process` pipeline |
-| 7 | `body:measure` | The platform has no producer; build only if the product decides to use a separate measurement step |
+| 7 | `body:measure` | The platform produces it (`POST /users/me/body-metrics/detect`); scans wait in the queue until this handler exists |
 
 ---
 
@@ -129,7 +129,7 @@ Each plan: what the platform does today, what to build, the write order, failure
 
 ### 5.7 `body:measure` (`BodyMeasureData` → `BodyMeasureResult`)
 
-- **Platform:** type and schema exist; **no producer and no listener** (`body` is not in `LISTENED_QUEUES`). Not needed for the live avatar flow (§5.3).
+- **Platform:** producer and listener exist (platform PR #99, 2026-11-01): `POST /users/me/body-metrics/detect` enqueues it, `body` is in `LISTENED_QUEUES`, and a result handler writes the measured columns. It sends `A4_PAPER` or `CREDIT_CARD` (never `NONE`), `declaredHeightCm` only from a height the user typed, and photos under `tmp/body-photos/{userId}/{jobId}/` (the platform also deletes that folder on every terminal outcome). It rejects a result with confidence below 0.5 (placeholder floor) or any value outside the manual bounds, as a whole. Not needed for the live avatar flow (§5.3), but a user-facing endpoint now feeds it.
 - **If it is ever built:** landmarks + reference-object calibration (`A4_PAPER`, `CREDIT_CARD`, `NONE` with `declaredHeightCm`), circumferences, then delete both photos and attest. Failures: `LANDMARKS_NOT_FOUND`, `REFERENCE_OBJECT_NOT_FOUND`, `INPUT_ASSET_MISSING`. Share the landmark adapter with §5.3.
 
 ---
