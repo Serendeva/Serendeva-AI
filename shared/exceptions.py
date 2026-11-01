@@ -90,3 +90,20 @@ class InvalidQRDataError(SerendevaException):
 class StorageUploadError(SerendevaException):
     """Raised when uploading a file (avatar, processed image) to Cloudflare R2 fails."""
     pass
+
+# ── Queue job failures ────────────────────────────────────────────────────────
+
+class JobFailedError(SerendevaException):
+    """
+    A job failed in a way the platform should hear about with a specific code.
+
+    `code` must be one of the contract's worker error codes (shared.contracts.WORKER_ERROR_CODES).
+    `retryable=False` ends the job at once (retrying cannot help, e.g. no person in the photo).
+    `message` is stored and shown in logs: never put user data, keys or measurements in it.
+    """
+
+    def __init__(self, code: str, message: str, *, retryable: bool = False):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.retryable = retryable
