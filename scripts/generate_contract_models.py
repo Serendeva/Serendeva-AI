@@ -20,11 +20,24 @@ CONTRACT_DIR = ROOT / "shared" / "contracts"
 SCHEMA_PATH = CONTRACT_DIR / "platform.schema.json"
 SOURCE_PATH = CONTRACT_DIR / "source.json"
 OUTPUT_PATH = CONTRACT_DIR / "generated.py"
+# Every wire shape the worker touches: the two envelopes, plus the input and result of each job type.
 SELECTED_SCHEMAS = {
     "jobEnvelope": "JobEnvelope",
     "resultEnvelope": "ResultEnvelope",
+    "garmentProcessData": "GarmentProcessData",
+    "garmentProcessResult": "GarmentProcessResult",
+    "garmentGenerate3dData": "GarmentGenerate3dData",
+    "garmentGenerate3dResult": "GarmentGenerate3dResult",
+    "bodyMeasureData": "BodyMeasureData",
+    "bodyMeasureResult": "BodyMeasureResult",
+    "avatarGenerateData": "AvatarGenerateData",
+    "avatarGenerateResult": "AvatarGenerateResult",
+    "avatarRenderTryOnData": "AvatarRenderTryOnData",
+    "avatarRenderTryOnResult": "AvatarRenderTryOnResult",
     "outfitRecommendData": "OutfitRecommendData",
     "outfitRecommendResult": "OutfitRecommendResult",
+    "catalogProcessData": "CatalogProcessData",
+    "catalogProcessResult": "CatalogProcessResult",
 }
 
 
