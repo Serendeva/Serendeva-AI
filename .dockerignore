@@ -1,0 +1,36 @@
+# Keep secrets, local state and non-runtime files out of every image build context.
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.claude
+.superpowers
+graphify-out
+
+# Python local state
+**/__pycache__
+**/*.py[cod]
+.venv
+venv
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Not needed at runtime
+tests
+docs
+*.md
+tmp
+requirements-dev.txt
+docker-compose*.yml
+Dockerfile.*
+
+# Key material and logs
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.log

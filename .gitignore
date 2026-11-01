@@ -1,0 +1,60 @@
+# Environment (never commit real env; .env.example IS committed)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.python-version
+
+# Test / coverage / tooling caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Build / packaging
+build/
+dist/
+*.whl
+
+# Local scratch: temporary image/mesh processing files (architecture.md)
+tmp/
+
+# Model weights and downloaded artifacts (large; fetched at build or run time)
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+weights/
+.cache/
+
+# Key material that should never be committed
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs
+*.log
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# AI tooling local state
+.claude/
+.superpowers/
+graphify-out/
