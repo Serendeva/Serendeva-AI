@@ -7,10 +7,59 @@ covers the first integration step: the Python contract boundary for
 
 ## Current status
 
-As of 2026-10-27, contract version **1.2.0** is pinned and the offline contract
-checks are implemented. The BullMQ consumer, FIM input/output mapping, retries
-and a real NestJS-to-Python round trip are the next steps. The existing HTTP
-schemas and mock use cases are unchanged.
+Contract version **1.2.0** is pinned. The worker consumes the `outfit` queue and has been run
+against the platform API, Postgres and Redis locally (see "Verified locally" below).
+`outfit:recommend` is the only job type with a handler; the scorer behind it is still the FIM
+mock (`modelVersion` is `fim-mock-0.1.0`). Parsing, result building and validation exist for
+all seven AI job types, so adding a handler is a registry-sized change.
+
+Pending handlers (their queues are not consumed, so jobs wait instead of receiving mock output):
+`garment:process`, `garment:generate-3d`, `body:measure`, `avatar:generate`,
+`avatar:render-try-on`, `catalog:process`. These need real adapters and the R2 object store.
+
+## Boundary rules
+
+No client talks to the AI engine. Apps call the core backend, the backend enqueues BullMQ jobs, and
+this service consumes them. The only HTTP surface is `/health` and `/health/ready` (Droplet B's
+healthcheck); the direct use-case routes and `/docs` exist only with `DEBUG_ROUTES_ENABLED=true`.
+
+- **Database:** never. The job payload carries everything the worker needs.
+- **R2:** directly, with the worker's own credential scoped to `users/`, `vendors/` and `tmp/`
+  (`CONTRACTS_AND_EVENTS.md` section 3.1 and 6). Jobs name assets by key, never by signed URL.
+- **Queue:** the same Redis, database and `QUEUE_PREFIX` as the API, or its jobs never arrive.
+
+## Runtime protocol
+
+`worker/jobs/dispatcher.py` applies the rules the platform's `JobResultService` expects:
+
+| Situation | Worker does | Platform sees |
+|---|---|---|
+| Success | returns a `COMPLETED` envelope | job `COMPLETED` |
+| Failure with `retryable: false` (or last attempt) | returns a `FAILED` envelope with the code | job `FAILED` with that code |
+| Retryable failure, attempts left | raises, BullMQ retries (3 attempts, 5s exponential) | nothing yet |
+| Unknown error | raises (type name only in the message) | after the last attempt: `WORKER_FAILED` |
+| Malformed message / no handler | fails permanently (`UnrecoverableError`) | `WORKER_FAILED` |
+| Contract major mismatch | `FAILED`, `CONTRACT_VERSION_MISMATCH`, not retryable | job `FAILED` with that code |
+
+Failure messages are fixed text and never include user data, object keys or measurements.
+Worker error codes (`BG_REMOVAL_FAILED`, `CLASSIFICATION_LOW_CONFIDENCE`, `LANDMARKS_NOT_FOUND`,
+`REFERENCE_OBJECT_NOT_FOUND`, `MESH_GENERATION_FAILED`, `INPUT_ASSET_MISSING`,
+`CONTRACT_VERSION_MISMATCH`) are read from the pinned artifact (`WORKER_ERROR_CODES`).
+Domain exceptions map to them in the dispatcher.
+
+The signed callback (`worker/adapters/platform_callback/`) is the secondary channel: HMAC-SHA256 over
+`timestamp.rawBody` with `INTERNAL_SERVICE_SECRET`, posted to `/internal/jobs/:jobId/callback`
+(outside `/api/v1`). Nothing uses it yet; the return value is the primary channel.
+
+## Verified locally
+
+2026-11-01, local Docker Redis and Postgres, the platform API from `develop`, and this worker in
+its container: login, Socket.io connect, `GET /outfits/suggestions/daily?refresh=true` (202 + jobId),
+the worker consumed `outfit:recommend`, the API stored the outfits, pushed `job:completed` and
+`outfit:suggested`, and the next `GET` returned the outfit with `reasoning` and `modelVersion`. A job
+queued while the worker was stopped stayed `QUEUED` and completed when the worker restarted.
+Not verified: the R2 adapter against a real bucket, the signed callback against a running API,
+retry behaviour against a failing handler on real Redis, and the mobile app itself.
 
 ## Source and generated files
 
@@ -23,8 +72,8 @@ checkout.
 `shared/contracts/source.json` records the platform commit, contract version and
 SHA-256 hash of the artifact. `scripts/generate_contract_models.py` uses the
 pinned artifact to generate `shared/contracts/generated.py`; do not edit that
-Python file manually. Currently only the two envelopes and outfit data/result
-schemas are generated. The full schema artifact is retained for later job types.
+Python file manually. Both envelopes and the input and result schema of every job type
+are generated. The full schema artifact is retained for later job types.
 
 `shared/contracts/outfit.py` specializes the generated envelopes with the
 generated outfit types. Its parsing functions validate the raw message against
@@ -130,9 +179,24 @@ retry behaviour: **returning that dictionary completes a BullMQ execution**.
 The future consumer must raise on retryable failures so BullMQ retries them;
 the backend distinguishes the envelope's domain status from BullMQ's queue state.
 
-## Next implementation step
+## Next implementation steps
 
-Add a consumer and dispatcher under `worker/jobs/`, using the same `REDIS_URL`,
-Redis database and `QUEUE_PREFIX` as the backend. Wire the handler into the
-existing mock-backed FIM and map its current HTTP-oriented schemas to these
-queue contracts. Verify locally before using a shared or production queue.
+1. Real adapters and handlers for the pending job types, using `ObjectStorePort` for assets and
+   deleting body photos (`photosDeleted: true`).
+2. Replace the mock scorer behind `outfit:recommend`.
+3. Platform side (not changed here): `QueueEventsListener` listens to `garment`, `avatar` and `outfit`
+   only, so results from the `body` and `catalog` queues would not be persisted.
+
+## Running in Docker
+
+```bash
+cp .env.example .env                  # then fill in; .env is gitignored
+docker compose up --build             # local Redis + worker (debug routes on)
+docker compose --profile fim up       # plus the standalone FIM on :8001
+```
+
+`Dockerfile.worker` and `Dockerfile.fim` build on `python:3.12-slim` and run as an unprivileged user.
+`docker-compose.prod.yml` is Droplet B: no Redis (Upstash), no published ports, log rotation, and
+Compose refuses to start if a required variable is empty. The heavy AI dependencies are opt-in:
+`--build-arg INSTALL_AI=true`. To test against a locally running platform, point both at the same
+Redis and `QUEUE_PREFIX`, and set the same `INTERNAL_SERVICE_SECRET`.
