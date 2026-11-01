@@ -17,6 +17,7 @@ apps ──▶ core backend ──▶ Redis (BullMQ) ──▶ worker (+ FIM) �
 | See what exists and what is planned | [`PROGRESS.md`](./PROGRESS.md) |
 | Work on the code as a human or an agent | [`AGENTS/AGENT_GUIDELINES.md`](./AGENTS/AGENT_GUIDELINES.md) (and `CLAUDE.md` / `AGENTS.md`) |
 | Understand the design | [`AGENTS/SYSTEM_ARCHITECTURE.md`](./AGENTS/SYSTEM_ARCHITECTURE.md) |
+| Build the next job handler | [`AGENTS/HANDLER_GUIDE.md`](./AGENTS/HANDLER_GUIDE.md) |
 | Understand the queue contract with the platform | [`AGENTS/CONTRACTS_AND_EVENTS.md`](./AGENTS/CONTRACTS_AND_EVENTS.md) |
 | Run it and test it | [`AGENTS/TESTING_AND_VERIFICATION.md`](./AGENTS/TESTING_AND_VERIFICATION.md) |
 
@@ -37,9 +38,10 @@ apps ──▶ core backend ──▶ Redis (BullMQ) ──▶ worker (+ FIM) �
 | `FOLDER_STRUCTURE.md` | Where each kind of file goes |
 | `REPOSITORY_MANAGEMENT.md` | Branching, commits, PRs, contract sync |
 | `TESTING_AND_VERIFICATION.md` | Test layers, Python 3.12, local integration rig |
+| `HANDLER_GUIDE.md` | How to build each remaining handler: order, groundwork, per-job plans, known debt |
 | `AGENT_GUIDELINES.md` | Working rules for agents and contributors |
 
-**`docs/` and `architecture.md` — design history** (why the repo is shaped this way). Where they disagree with `AGENTS/`, `AGENTS/` wins.
+**`docs/` and `architecture.md` — design history** (index: [`docs/README.md`](./docs/README.md)) (why the repo is shaped this way). Where they disagree with `AGENTS/`, `AGENTS/` wins.
 
 | Document | Covers |
 |---|---|

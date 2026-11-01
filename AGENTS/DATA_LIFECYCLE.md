@@ -29,7 +29,7 @@ Rules:
 - **If the deletion fails, the job must not report `photosDeleted: true`.** Either retry the delete, or fail retryably so the re-run deletes. Do not swallow the error.
 - **On any failure path** (landmarks not found, calibration failed), the photos are still sensitive. For a non-retryable failure the photos should still be deleted before returning the failure; for a retryable failure leave them so the retry can read them, and make sure the **final** attempt cleans up.
 - Delete is idempotent: a `NoSuchKey` on delete is success.
-- Photos live under `users/{userId}/body-scans/{scanId}/…`. The retention sweep on the platform side catches anything the worker could not delete (for example the worker crashed after computing results).
+- Photos live under `tmp/body-photos/{userId}/{jobId}/{front|side}` (a 24 h lifecycle prefix; the key, including its extension, comes from the payload). The retention sweep on the platform side catches anything the worker could not delete (for example the worker crashed after computing results).
 - **Measurements are not stored by the worker.** They are returned in the result; the platform persists them.
 - Pose/landmark models run in-process. Do not add a hosted vision API for body photos without an explicit decision and a privacy review.
 
@@ -47,9 +47,11 @@ Rules:
 
 ## 4. Avatar (`avatar:generate`, `avatar:render-try-on`)
 
-- Inputs are measurement values from the job payload — no photos.
+- `avatar:generate` inputs are the measurement values in the payload **and, in the photo-based flow, `bodyPhotoKeys`** (front, then side, under `tmp/body-photos/`). When photo keys are present the §2 rules apply to this job: delete the photos, never report `photosDeleted: true` unless the deletes succeeded, and delete them on non-retryable failure paths too. The measurements-only flow sends `bodyPhotoKeys: null` and `photosDeleted` is then `true` trivially (nothing was held).
+- `avatar:render-try-on` inputs are keys only (avatar mesh, garment images/meshes).
 - Final `model.glb` / `thumb.webp` are written **last** (`CONTRACTS_AND_EVENTS.md` §6). Nothing after them can fail.
-- Try-on renders go to `tmp/{userId}/try-on/{jobId}.png` and expire by lifecycle rule; do not write renders to permanent prefixes.
+- Try-on renders go to `users/{userId}/outfits/{outfitId}/try-on/{jobId}/` (`preview.webp`, `scene.glb`, `thumb.webp`). The platform only accepts keys inside that folder and removes superseded render folders itself (its `assets:sweep-orphans` job), so the worker does not manage their lifetime.
+- The avatar's final keys are `users/{userId}/avatar/{avatarId}/model.glb` and `thumb.webp`.
 - Re-running regenerates the same keys; it must not leave behind earlier partial files.
 
 ---

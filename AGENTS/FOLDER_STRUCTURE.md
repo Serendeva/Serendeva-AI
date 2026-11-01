@@ -13,7 +13,7 @@ serendeva-ai/
 ├── PROGRESS.md              Living tracker — read first, update always
 ├── architecture.md          Original architecture ADR (design history)
 ├── README.md                Short project intro
-├── docs/                    Numbered design docs (history + the contract integration notes)
+├── docs/                    Numbered design docs (history + the contract integration notes); README.md is the index
 ├── shared/                  Foundation used by worker/ and fim/
 ├── worker/                  Worker service: queue consumer + pipelines + health (port 8000)
 ├── fim/                     Fashion Intelligence Model service (port 8001, optional)
@@ -139,7 +139,7 @@ Mirror the source tree; name files `test_<subject>.py`.
 | A domain exception | `shared/exceptions.py` |
 | A contract helper | `shared/contracts/` (never hand-edit `generated.py`) |
 | A script | `scripts/` |
-| A design note / ADR | `docs/NN-name.md` (numbered) — and link it from `docs/README` |
+| A design note / ADR | `docs/NN-name.md` (numbered) — and link it from `docs/README.md` |
 | An agent-facing rule | `AGENTS/` |
 
 ---

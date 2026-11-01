@@ -23,6 +23,7 @@ Guidance for Claude Code (claude.ai/code) when working in **`serendeva-ai`**.
 | Where files go | `AGENTS/FOLDER_STRUCTURE.md` |
 | Branching, commits, PRs, contract sync | `AGENTS/REPOSITORY_MANAGEMENT.md` |
 | Test layers, running on Python 3.12, local integration rig | `AGENTS/TESTING_AND_VERIFICATION.md` |
+| How to build each remaining handler: order, groundwork, per-job plans, debt | `AGENTS/HANDLER_GUIDE.md` |
 | Agent working rules (read before coding) | `AGENTS/AGENT_GUIDELINES.md` |
 
 ## The Two-Repo Boundary (most important fact)

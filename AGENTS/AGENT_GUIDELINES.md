@@ -29,6 +29,7 @@ Before writing code, read:
 | Operations & Reliability | `AGENTS/OPERATIONS_AND_RELIABILITY.md` | Health, concurrency, retries, shutdown, cost, deploy |
 | Tech Stack | `AGENTS/TECH_STACK.md` | Justified choices and pins |
 | Folder Structure | `AGENTS/FOLDER_STRUCTURE.md` | Where each kind of file goes |
+| Handler Guide | `AGENTS/HANDLER_GUIDE.md` | Order of work, shared groundwork and per-job plans for the pending handlers; known debt |
 | Repository Management | `AGENTS/REPOSITORY_MANAGEMENT.md` | Branching, commits, PRs, **how to change the contract** |
 | Testing & Verification | `AGENTS/TESTING_AND_VERIFICATION.md` | Unit/contract tests and the local integration rig |
 

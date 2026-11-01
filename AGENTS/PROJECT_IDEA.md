@@ -67,16 +67,16 @@ Each step is intended to be an adapter swap behind an unchanged port.
 Ordered by dependency (a later item needs the earlier ones):
 
 1. **Done:** contract alignment, queue consumer, dispatcher/retry protocol, `outfit:recommend` handler (mock scorer), R2 adapter (not yet run against a real bucket), signed-callback client, Docker/compose, local end-to-end verification, `AGENTS/` docs.
-2. **Next — real recommendation:** replace `MockScorer` with the rule-based scorer (colour harmony, occasion/season match, diversity, wear-recency), real `reasoning` text, `modelVersion` bump.
-3. **R2 verification:** run the adapter against a real bucket with the scoped token.
-4. **`garment:process`:** background removal + classification (Claude adapter), thumbnails, tests, rig run. Requires the platform to listen to the `garment` queue (it does).
-5. **`body:measure`:** MediaPipe landmarks + reference-object calibration + photo deletion + `photosDeleted`. Requires the platform to listen to the `body` queue (**it does not yet** — platform change needed first).
-6. **`avatar:generate`:** measurements → mesh; write final objects last.
-7. **`garment:generate-3d`, `avatar:render-try-on`:** provider-backed 3D, rendering.
-8. **`catalog:process`** with Stage 2 (also needs platform `catalog` listener).
-9. **Phase 2 models**, observability, CI, Droplet B hardening.
+2. **Groundwork:** wire the object store, run it against a real bucket, replace the pre-contract ports with typed ones, add platform-shaped fixtures and CI (`HANDLER_GUIDE.md` §2).
+3. **`garment:process`:** background removal + classification (Claude adapter), thumbnails, tests, rig run. The platform already enqueues it on every upload and listens to the `garment` queue, so this is the first user-visible blocker.
+4. **Real recommendation:** replace `MockScorer` with the rule-based scorer (slot-aware combinations, colour harmony, occasion/season/weather match, preferences, diversity, wear-recency), real `reasoning` text, a real `modelVersion`. Needs a wider recommender port.
+5. **`avatar:generate`:** the live avatar flow, photo-based or measurements-based: MediaPipe landmarks, a Phase 1 mesh builder, photo deletion with the `photosDeleted` attestation, final objects written last.
+6. **`avatar:render-try-on`:** provider-backed try-on render (needs 3 and 5).
+7. **`garment:generate-3d`** (optional, behind a platform flag), **`catalog:process`** with Stage 2 (needs the platform's vendor module and a `catalog` listener).
+8. **`body:measure`:** only if the product wants a separate measurement step; the platform has no producer or listener for it today.
+9. **Phase 2 models**, observability, Droplet B hardening.
 
-The authoritative status is `PROGRESS.md`.
+Per-job build plans: [`HANDLER_GUIDE.md`](./HANDLER_GUIDE.md). The authoritative status is `PROGRESS.md`.
 
 ---
 

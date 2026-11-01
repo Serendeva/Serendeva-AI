@@ -172,6 +172,8 @@ A queue is consumed only if at least one registered handler belongs to it. This 
 
 **Why not return mock results to drain the queue?** A mock `garment:process` would write a fabricated category and colour into a real user's wardrobe, and a mock `body:measure` would write fabricated measurements into their profile. A job that waits is honest (`QUEUED`, "delayed"); a fabricated result is a data-integrity bug. The platform is built for the wait: the queue is the buffer when the worker is down (`OPERATIONS_AND_RELIABILITY.md` §7 on the platform side).
 
+> Build order and per-job plans for the pending rows: `HANDLER_GUIDE.md`. Note that `avatar:generate` also carries body photos in the live photo-based flow, so it owns photo deletion; `body:measure` has no producer on the platform today.
+
 > **Known platform gap (tracked in `PROGRESS.md`):** the API's `QueueEventsListener` listens to `garment`, `avatar` and `outfit` only. Results from `body` and `catalog` would not be persisted. Fix on the platform side before those handlers go live.
 
 ---

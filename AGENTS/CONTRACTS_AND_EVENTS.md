@@ -99,68 +99,53 @@ Errors name the field path and rule only, never the offending value (it may be u
 
 ---
 
-## 5. Per-Job Data (summary; the schema is authoritative)
+## 5. Per-Job Data (pointers; the schema is authoritative)
 
-### 5.1 `garment:process` → `GarmentProcessResult`
+Field lists are **not** copied here (they drift). Open the generated model named below, or the platform's `AGENTS/CONTRACTS_AND_EVENTS.md` section. What this table adds is what the schema cannot say. The build recipe for each job is in [`HANDLER_GUIDE.md`](./HANDLER_GUIDE.md).
 
-- **Input:** the `originalImageKey` (R2 key of the user's photo), `garmentId`, owner, optional hints.
-- **Work:** background removal, classification (category, subcategory, colours, pattern, material, season, style tags), thumbnail, tags.
-- **Output keys:** `users/{userId}/garments/{garmentId}/processed.png`, `.../thumb.webp` (deterministic).
-- **Failures:** `BG_REMOVAL_FAILED`, `CLASSIFICATION_LOW_CONFIDENCE` (non-retryable: user must retake), `INPUT_ASSET_MISSING`.
+| Job type | Input model → result model | Platform spec | Result keys the API accepts | Failure codes that apply |
+|---|---|---|---|---|
+| `garment:process` | `GarmentProcessData` → `GarmentProcessResult` | §3.2 | `processedImageKey`, `thumbnailKey` under `users/{userId}/garments/{garmentId}/` | `INPUT_ASSET_MISSING`, `BG_REMOVAL_FAILED`, `CLASSIFICATION_LOW_CONFIDENCE` |
+| `garment:generate-3d` | `GarmentGenerate3dData` → `GarmentGenerate3dResult` | §3.3 | `meshKey`, `textureKey`, `thumbnailKey` under the same garment folder | `INPUT_ASSET_MISSING`, `MESH_GENERATION_FAILED` |
+| `body:measure` | `BodyMeasureData` → `BodyMeasureResult` | §3.4 | none (measurements only); **must** report `photosDeleted` | `INPUT_ASSET_MISSING`, `LANDMARKS_NOT_FOUND`, `REFERENCE_OBJECT_NOT_FOUND` |
+| `avatar:generate` | `AvatarGenerateData` → `AvatarGenerateResult` | §3.5 | `meshKey`, `thumbnailKey` under `users/{userId}/avatar/{avatarId}/`; **must** report `photosDeleted` | `INPUT_ASSET_MISSING`, `LANDMARKS_NOT_FOUND`, `MESH_GENERATION_FAILED` |
+| `avatar:render-try-on` | `AvatarRenderTryOnData` → `AvatarRenderTryOnResult` | §3.6 | `previewKey`, `sceneKey`, `thumbnailKey` **inside** `users/{userId}/outfits/{outfitId}/try-on/{jobId}/` | `INPUT_ASSET_MISSING`, `MESH_GENERATION_FAILED` |
+| `outfit:recommend` | `OutfitRecommendData` → `OutfitRecommendResult` | §3.7 | none | none (empty `outfits` is a valid success) |
+| `catalog:process` | `CatalogProcessData` → `CatalogProcessResult` | §3.8 | every key inside `vendors/{vendorId}/catalog/{catalogItemId}/` | as `garment:process` (+ `MESH_GENERATION_FAILED` when `generate3d`) |
 
-### 5.2 `garment:generate-3d` → `Garment3dResult`
+Behaviours the schema does not express:
 
-- **Input:** garment id and processed image key.
-- **Output key:** `users/{userId}/garments/{garmentId}/model.glb`.
-- **Failures:** `MESH_GENERATION_FAILED`, `INPUT_ASSET_MISSING`.
-
-### 5.3 `body:measure` → `BodyMeasureResult`
-
-- **Input:** front/side photo keys, height, and the reference-object details.
-- **Work:** pose landmarks, scale calibration from the reference object, circumferences, then **delete the photos**.
-- **Result must include `photosDeleted: true`** (attestation; the platform will not trust a missing/false flag, and a retention sweep backs it up).
-- **Failures:** `LANDMARKS_NOT_FOUND`, `REFERENCE_OBJECT_NOT_FOUND`, `INPUT_ASSET_MISSING`.
-
-### 5.4 `avatar:generate` → `AvatarGenerateResult`
-
-- **Input:** the measurements snapshot (carried in the payload — no DB read).
-- **Output keys:** `users/{userId}/avatar/model.glb`, `.../thumb.webp`. **Written last** (§6).
-- **Failures:** `MESH_GENERATION_FAILED`, `INPUT_ASSET_MISSING`.
-
-### 5.5 `avatar:render-try-on` → `TryOnRenderResult`
-
-- **Input:** avatar key, a set of garment keys, view parameters.
-- **Output key:** `tmp/{userId}/try-on/{jobId}.png` (short-lived; lifecycle rule expires it).
-- **Failures:** `MESH_GENERATION_FAILED`, `INPUT_ASSET_MISSING`.
-
-### 5.6 `outfit:recommend` → `OutfitRecommendResult` (implemented)
-
-- **Input snapshot:** `user` (style profile projection), `garments` (READY only, with attributes), `weather`, `constraints` (`maxResults`, occasion, …), `recentOutfits`, `catalogCandidates` (Stage 2).
-- **Output:** `outfits[]`, each with `garmentIds` (≥2, all from the snapshot), `matchScore` (0–100), `reasoning` (required), `occasion`, `source` (`WARDROBE` today), plus top-level `modelVersion`.
-- **Empty `outfits` is a valid success** (wardrobe too small).
-- **Never invents a garment id.**
-
-### 5.7 `catalog:process` → `CatalogProcessResult` (Stage 2)
-
-Vendor product images → processed asset keys under `vendors/{vendorId}/…`.
-
-> Field-level detail lives in the schema and the generated models; open `shared/contracts/generated.py` for exact names. Do not copy field lists into code or other docs.
+- **Keys outside the expected folder are discarded by the platform.** The try-on handler skips the cache write (and the user never sees the render) when any returned key is outside its job folder; the catalog handler does the same. A handler that "succeeds" with the wrong key path is a silent failure.
+- **Low classification confidence is a success, not a failure.** The platform trusts a classification only when `confidence >= 0.6` (`garment-result.handler.ts`); below that it leaves the category empty for the user to confirm. So a low-confidence result is a `COMPLETED` envelope with an honest `confidence`. `CLASSIFICATION_LOW_CONFIDENCE` is for "could not classify at all".
+- **`avatar:generate` may carry body photos.** The photo-based flow sends `bodyPhotoKeys` (front first, side second, positional, under `tmp/body-photos/`) and may send `measurements: {}`. The measurements-only flow sends `bodyPhotoKeys: null`. The job must delete the photos it was given and attest it (`photosDeleted`).
+- **`body:measure` is not enqueued by the platform today.** The platform has the type and schema but no producer; it is not on the MVP critical path (`PROGRESS.md` §3).
+- **Oversized `outfit:recommend` snapshots** (over 100 KB) are specified by the platform as an R2 pointer, `{ "inputKey": "tmp/jobs/{jobId}/input.json" }`. That shape is **not in the vendored schema and not produced by the platform yet**; this worker would reject it as malformed. See `PROGRESS.md` §7.
+- `OutfitRecommendData.user`, `.garments`, `.recentOutfits` and `.catalogCandidates` are open objects in the schema. Their real shape is the platform's §3.7 snapshot (garment `id`, `category`, `style`, `primaryColor`, `season`, `lastWornAt`, `wearCount`, `isFavorite`; `user.preferences.preferredStyles` / `dislikedColors`). Read them defensively and cover them with fixtures taken from the platform's builder.
 
 ---
 
 ## 6. R2 Key Scheme & Write Ordering
 
-The worker's credential is scoped to three prefixes. `R2ObjectStore` also guards them in code and rejects `..` segments, so a bug cannot reach `public/` or any other prefix.
+The worker's credential is scoped to three prefixes. `R2ObjectStore` also guards them in code and rejects `..` segments, so a bug cannot reach `public/` or any other prefix. The scheme is the platform's (`AGENTS/CONTRACTS_AND_EVENTS.md` §6); this is the part the worker touches.
 
-| Prefix | Content | Worker access |
+| Key | Content | Worker access |
 |---|---|---|
-| `users/{userId}/garments/{garmentId}/` | `original.*` (written by the client via signed URL), `processed.png`, `thumb.webp`, `model.glb` | read original; write the rest |
-| `users/{userId}/avatar/` | `model.glb`, `thumb.webp` | write |
-| `users/{userId}/body-scans/{scanId}/` | front/side photos | read, **then delete** |
-| `vendors/{vendorId}/…` | catalog assets | read/write (Stage 2) |
-| `tmp/{userId}/…` | try-on renders and scratch | read/write; lifecycle-expired |
+| `users/{userId}/garments/{garmentId}/original.{ext}` | raw upload (client, signed URL) | read |
+| `users/{userId}/garments/{garmentId}/processed.png` | background removed | write |
+| `users/{userId}/garments/{garmentId}/thumb.webp` | thumbnail | write |
+| `users/{userId}/garments/{garmentId}/model.glb`, `texture.jpg`, `model-thumb.webp` | 3D garment (`garment:generate-3d`) | write |
+| `users/{userId}/avatar/{avatarId}/model.glb`, `thumb.webp` | avatar | write, **last** |
+| `users/{userId}/outfits/{outfitId}/try-on/{jobId}/preview.webp`, `scene.glb`, `thumb.webp` | try-on render | write |
+| `tmp/body-photos/{userId}/{jobId}/front`, `side` (extension chosen by the platform's sanitiser: read it from the payload key) | transient body photos | read, **then delete** |
+| `tmp/jobs/{jobId}/input.json` | oversized job payload (not implemented yet) | read |
+| `vendors/{vendorId}/catalog/{catalogItemId}/original.{ext}`, `processed.png`, `thumb.webp`, `model.glb`, `texture.jpg`, `model-thumb.webp` | catalog assets | read original, write the rest |
+| `tmp/` scratch (job-scoped, for example `tmp/{userId}/…`) | intermediate files | read/write; lifecycle-expired |
 
-**Ordering rule for the avatar:** `model.glb` and `thumb.webp` are the *commit point*. Do all fallible work first, write the final objects last, and write nothing afterwards that can fail. If the worker crashes after the upload but before returning, the re-run overwrites the same keys and produces the same result — no orphan, no half-state.
+`tmp/exports/…` belongs to the platform's data export; the worker never touches it.
+
+**Always build the output key from the payload** (ids and keys the platform sent), never from a template you typed: the platform checks the returned keys against the folder it expects.
+
+**Ordering rule for the avatar:** `model.glb` and `thumb.webp` are the *commit point*. The key is the same for every attempt of the same avatar, and the user's previous avatar stays in use if an attempt fails. Do all fallible work first (build and verify in a job-scoped scratch location), write the final objects last, and write nothing afterwards that can fail. If the worker crashes after the upload but before returning, the re-run overwrites the same keys and produces the same result.
 
 The worker never receives or stores a signed URL: it speaks keys, the platform signs when the client needs to read.
 
@@ -195,7 +180,7 @@ Worker-reportable codes come from the artifact (`WORKER_ERROR_CODES`):
 |---|---|---|---|
 | `INPUT_ASSET_MISSING` | An input key does not exist in R2 | No | Re-upload |
 | `BG_REMOVAL_FAILED` | Background removal produced no usable cut-out | Sometimes | Retry / retake |
-| `CLASSIFICATION_LOW_CONFIDENCE` | Could not confidently classify | No | Retake photo |
+| `CLASSIFICATION_LOW_CONFIDENCE` | Could not classify at all. A merely *uncertain* classification is a `COMPLETED` result with a low `confidence` (the platform leaves the category for the user to confirm below 0.6) | No | Retake photo |
 | `LANDMARKS_NOT_FOUND` | No usable body landmarks | No | Retake with full body in frame |
 | `REFERENCE_OBJECT_NOT_FOUND` | Calibration object not detected | No | Retake with the object visible |
 | `MESH_GENERATION_FAILED` | 3D generation failed | Yes (transient) | Try again |
