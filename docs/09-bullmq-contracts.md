@@ -1,5 +1,7 @@
 # BullMQ contract integration
 
+> Current, authoritative documentation lives in [`AGENTS/`](../AGENTS/) — see `AGENTS/CONTRACTS_AND_EVENTS.md` and `AGENTS/TESTING_AND_VERIFICATION.md`. This file keeps the integration notes and the local verification record.
+
 The AI worker must read the job envelope emitted by `serendeva-platform` and
 return a result envelope that its existing result listener accepts. This document
 covers the first integration step: the Python contract boundary for

@@ -1,3 +1,8 @@
+NOTE (2026-11-01): This ADR is design history. The current, authoritative documentation is in
+AGENTS/ (start with AGENTS/AGENT_GUIDELINES.md and PROGRESS.md). Where this file disagrees with
+AGENTS/, AGENTS/ wins. Notably: no client calls this service, it has no database access, and the
+only production routes are /health. See AGENTS/SYSTEM_ARCHITECTURE.md.
+
 SERÉNDEVA AI SERVICE — ARCHITECTURE DECISION RECORD
 ====================================================
 Last major revision: restructured into worker/ + fim/ modular
