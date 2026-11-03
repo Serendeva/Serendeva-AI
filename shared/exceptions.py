@@ -54,6 +54,13 @@ class ClassificationFailedError(SerendevaException):
     pass
 
 
+# ── Garment image errors ──────────────────────────────────────────────────────
+
+class BackgroundRemovalError(SerendevaException):
+    """Raised when a garment cannot be separated from its background (becomes BG_REMOVAL_FAILED)."""
+    pass
+
+
 # ── Outfit suggestion errors ──────────────────────────────────────────────────
 
 class OutfitScoringError(SerendevaException):
@@ -90,6 +97,13 @@ class InvalidQRDataError(SerendevaException):
 class StorageUploadError(SerendevaException):
     """Raised when uploading a file (avatar, processed image) to Cloudflare R2 fails."""
     pass
+
+# ── Configuration errors ──────────────────────────────────────────────────────
+
+class ConfigurationError(SerendevaException):
+    """Raised at startup when a required setting is missing. Names the setting, never its value."""
+    pass
+
 
 # ── Queue job failures ────────────────────────────────────────────────────────
 
