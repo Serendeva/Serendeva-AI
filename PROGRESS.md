@@ -70,7 +70,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 ## 4. Storage
 
 - [x] `ObjectStorePort` + `R2ObjectStore` with prefix guard (`users/ vendors/ tmp/`) and `..` rejection — unit tested
-- [ ] `get_object_store()` wiring in `worker/dependencies/` (the class exists; nothing builds it)
+- [x] `get_object_store()` wiring in `worker/dependencies/object_store.py`; fails at wiring time naming the empty `R2_*` setting (unit tested; no handler uses it yet)
 - [ ] `R2ObjectStore` run against a real bucket with the worker-scoped token
 - [ ] Body-photo deletion + `photosDeleted` attestation (with `avatar:generate`)
 
@@ -80,6 +80,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 - [ ] Slot-aware combination builder (the current one ignores category and `maxResults`)
 - [ ] Rule-based scorer (colour harmony, occasion/season, weather, preferences, diversity, recency) + real `reasoning`
 - [ ] Claude Vision classifier adapter
+- [x] Typed ports for `garment:process`: `BackgroundRemoverPort`, `GarmentClassifierPort` (adapters still to build)
 - [ ] Background removal adapter (provider decision)
 - [ ] MediaPipe landmark adapter
 - [ ] Body mesh builder (Phase 1 design decision)
@@ -116,7 +117,7 @@ Found by reading the code on 2026-11-01; the resolutions are in `AGENTS/HANDLER_
 
 ## 9. Next Up (in order)
 
-1. Shared groundwork G1–G5 (`HANDLER_GUIDE.md` §2): object-store wiring, real-bucket check, typed ports, CPU helper, platform fixtures.
+1. Shared groundwork G1–G5 (`HANDLER_GUIDE.md` §2): **done** for object-store wiring (G1), `garment:process` ports (G3), `run_blocking` helper (G4) and the platform-shaped `garment:process` fixtures (G5); still open: real-bucket check (G2, needs the worker-scoped token), CI (G6), ports for the other jobs.
 2. `garment:process` (blocks every wardrobe upload). Decide the background-removal provider first.
 3. Rule-based outfit scorer and the wider recommender port.
 4. CI (G6), so the above stops depending on someone remembering the container command.
@@ -126,6 +127,7 @@ Open decisions for the owner are collected in `AGENTS/HANDLER_GUIDE.md` §5 (bac
 
 ## 10. Changelog
 
+- 2026-11-03 — Groundwork for `garment:process` (branch `feature/SEV-0-garment-process-groundwork`): `get_object_store()` wiring, `BackgroundRemoverPort` and `GarmentClassifierPort` (typed; the pre-contract classifier port stays for the debug routes), `run_blocking` (`worker/utils/blocking.py`), `ConfigurationError`/`BackgroundRemovalError`, platform-shaped `garment:process` fixtures and contract tests. No handler registered, so `garment` is still not consumed. Verified: contract check and 125 tests pass on Python 3.12 (container). Not verified: real R2 bucket.
 - 2026-11-01 — Platform PR #99 merged: `body:measure` now has a producer and a listener; updated the handler table, cross-repo gaps and the related architecture, contract, project-idea and handler-guide text. Docs only.
 - 2026-11-01 — Docs audit against the code and the platform: corrected stale R2 key paths (avatar, try-on, body photos) and the low-confidence rule in `CONTRACTS_AND_EVENTS.md` and `DATA_LIFECYCLE.md`; recorded that `avatar:generate` carries body photos; added `AGENTS/HANDLER_GUIDE.md` and `docs/README.md`; added the completion summary, technical debt and cross-repo gaps to this file. Docs only. Verified: contract check and 108 tests pass on Python 3.12 in the container.
 - 2026-11-01 — Added `AGENTS/` documentation set (guidelines, architecture, contracts, code standards, security, data lifecycle, operations, tech stack, folder structure, repository management, testing, project idea), `CLAUDE.md`, `AGENTS.md` and this tracker. Docs only; no code change.
