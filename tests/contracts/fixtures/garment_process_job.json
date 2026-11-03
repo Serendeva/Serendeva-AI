@@ -1,0 +1,12 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_garment_001",
+  "traceId": "trace_demo_garment_001",
+  "userId": "user_demo",
+  "enqueuedAt": "2026-11-03T09:00:00.000Z",
+  "data": {
+    "garmentId": "garment_demo_top",
+    "originalImageKey": "users/user_demo/garments/garment_demo_top/original.jpg",
+    "options": { "generate3d": false }
+  }
+}
