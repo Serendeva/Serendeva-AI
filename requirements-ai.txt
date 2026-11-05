@@ -10,19 +10,12 @@
 # ── Phase 1 — Claude API (install now when building claude adapter) ──
 anthropic==0.40.0              # Claude Vision API client
  
-# ── Phase 1 — AWS S3 (install when building S3 adapter) ─────────────
-boto3==1.35.86                 # AWS SDK — S3 uploads and downloads
- 
 # ── Phase 1 — Body Scan (install when building mediapipe adapter) ────
 mediapipe==0.10.18             # pose landmark detection
 opencv-python-headless==4.10.0.84  # image processing
                                     # headless = no GUI, safe for servers
 Pillow==11.0.0                 # image open / save / convert
 open3d==0.18.0                 # 3D mesh manipulation + .glb export
- 
-# ── Phase 1 — Async Jobs (install when building workers) ─────────────
-celery==5.4.0                  # background job queue
-redis==5.2.1                   # Redis client for Celery broker
  
 # ── Phase 1 — Colour Utils (install when building colour_utils) ──────
 scikit-learn==1.6.0            # K-Means for dominant colour extraction

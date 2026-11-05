@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Build-time only: generated models are committed, so workers do not need this tool.
+datamodel-code-generator==0.28.5
+black==26.10.1
+isort==6.1.0

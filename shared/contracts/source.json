@@ -1,0 +1,8 @@
+{
+  "repository": "Serendeva/Serendeva-Platform",
+  "ref": "develop",
+  "commit": "801d21956031510e93d49a90c1e5ccaa04853b68",
+  "path": "packages/types/schema/contracts.schema.json",
+  "contractVersion": "1.2.0",
+  "schemaSha256": "4dc408f20e809cd97e432f50bfdcac55248a03ec5d2b9406332650117090624a"
+}

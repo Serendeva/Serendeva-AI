@@ -16,6 +16,8 @@ uvicorn[standard]==0.32.1      # ASGI server that runs FastAPI
 # ── Data Validation ───────────────────────────────────────────
 pydantic==2.10.3               # request/response schema validation
 pydantic-settings==2.7.0       # reads .env into Settings class
+jsonschema==4.23.0            # validate queue messages against the pinned backend schema
+rfc3339-validator==0.1.4      # enable JSON Schema date-time validation
  
 # ── Environment ───────────────────────────────────────────────
 python-dotenv==1.0.1           # loads .env file
@@ -26,4 +28,8 @@ httpx==0.28.1                  # async HTTP — used to POST callback to NestJS
 # ── Testing ───────────────────────────────────────────────────
 pytest==8.3.4
 pytest-asyncio==0.24.0         # async test support for FastAPI routes
- 
+
+# ── Queue + storage (the worker is a BullMQ consumer, so these are core) ──
+bullmq==3.4.6                  # BullMQ Python consumer; talks the same Redis protocol as the platform's Node bullmq 5.x
+redis==8.1.0                   # Redis client used by bullmq
+boto3==1.35.86                 # S3-compatible client for Cloudflare R2 (worker has its own scoped credentials)

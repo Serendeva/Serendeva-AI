@@ -1,0 +1,34 @@
+# serendeva-ai worker image (Droplet B): FastAPI health/admin surface + BullMQ consumer.
+# Build from the repo root:  docker build -f Dockerfile.worker -t serendeva-ai-worker .
+# Base matches the deploy target in SYSTEM_ARCHITECTURE.md (python:3.12-slim, CPU-only at MVP).
+FROM python:3.12-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+# Dependencies first so this layer is cached until a requirements file changes.
+# requirements-ai.txt (mediapipe, open3d, ...) is heavy and installed per phase:
+#   docker build --build-arg INSTALL_AI=true -f Dockerfile.worker .
+COPY requirements.txt requirements-ai.txt ./
+ARG INSTALL_AI=false
+RUN pip install -r requirements.txt \
+ && if [ "$INSTALL_AI" = "true" ]; then pip install -r requirements-ai.txt; fi
+
+COPY shared ./shared
+COPY worker ./worker
+# The worker may call the FIM in-process (FIM_ADAPTER=in_process), so the package ships in this image.
+COPY fim ./fim
+
+# Run unprivileged: the worker holds scoped R2 credentials and nothing else.
+RUN useradd --system --uid 10001 --no-create-home serendeva
+USER serendeva
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=3).status == 200 else 1)"
+
+CMD ["uvicorn", "worker.main:app", "--host", "0.0.0.0", "--port", "8000"]

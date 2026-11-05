@@ -1,0 +1,59 @@
+# Local development stack for serendeva-ai: worker (+ optional standalone FIM) with a local Redis.
+#
+# Dev-only convenience: everything runs on one machine. In PRODUCTION Redis is Upstash, shared with
+# the platform droplet (SYSTEM_ARCHITECTURE.md §2.3, §5) -- see docker-compose.prod.yml.
+#
+# Start:            docker compose up --build
+# With FIM service: docker compose --profile fim up --build
+#
+# To exercise the real queue contract against a locally running serendeva-platform, point both repos at
+# the same Redis (this stack publishes it on localhost:6379) and the same QUEUE_PREFIX.
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside the compose network Redis is the `redis` service, not localhost.
+      REDIS_URL: redis://redis:6379/0
+      FIM_SERVICE_URL: http://fim:8001
+      # Direct use-case routes + /docs for poking at the worker locally; always off in production.
+      DEBUG_ROUTES_ENABLED: 'true'
+    ports:
+      - '8000:8000'
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  fim:
+    profiles: ['fim']
+    build:
+      context: .
+      dockerfile: Dockerfile.fim
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - '8001:8001'
+
+# Persistent NAMED volume -- never anonymous (it silently drops data on recreate).
+volumes:
+  redis_data:

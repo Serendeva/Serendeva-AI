@@ -12,11 +12,16 @@ from shared.config import BaseAppSettings
 class Settings(BaseAppSettings):
     APP_NAME: str = "Sérén.ai — Worker"
 
-    # AWS
-    AWS_ACCESS_KEY_ID: str = ""
-    AWS_SECRET_ACCESS_KEY: str = ""
-    AWS_REGION: str = "ap-southeast-1"
-    S3_BUCKET: str = "serendeva-uploads"
+    # Direct HTTP use-case routes (/detect-clothing, ...) for local development only.
+    # In production all work arrives through the BullMQ queue, never over HTTP.
+    DEBUG_ROUTES_ENABLED: bool = False
+
+    # Cloudflare R2 (S3-compatible API via boto3)
+    R2_ACCOUNT_ID: str = ""
+    R2_ENDPOINT_URL: str = ""
+    R2_ACCESS_KEY_ID: str = ""
+    R2_SECRET_ACCESS_KEY: str = ""
+    R2_BUCKET_NAME: str = "serendeva-assets"
 
     # Claude API (Phase 1)
     ANTHROPIC_API_KEY: str = ""
@@ -24,11 +29,26 @@ class Settings(BaseAppSettings):
     # Replicate API (Phase 1 — IDM-VTON)
     REPLICATE_API_TOKEN: str = ""
 
-    # Redis (Celery / BullMQ queue)
+    R2_REGION: str = "auto"
+
+    # Redis shared with the platform (Upstash in production). BullMQ queues live under QUEUE_PREFIX; the
+    # platform's default is BullMQ's own "bull", so leave it empty unless the API sets QUEUE_PREFIX too.
+    # Queue names are fixed by the contract (garment, body, avatar, outfit, catalog), not configured.
     REDIS_URL: str = "redis://localhost:6379/0"
+    QUEUE_PREFIX: str = ""
+    QUEUE_CONSUMER_ENABLED: bool = True
+
+    # Signed fallback callback to the core backend (CONTRACTS_AND_EVENTS.md §4.4). The primary result
+    # channel is the BullMQ return value; the callback is only for the rare job that needs it.
+    PLATFORM_API_URL: str = "http://localhost:3001"
+    INTERNAL_SERVICE_SECRET: str = ""
+
+    # FIM boundary — in_process | http
+    FIM_ADAPTER: str = "in_process"
+    FIM_SERVICE_URL: str = "http://localhost:8001"
 
     # Adapter selection — change this to switch AI phases
-    CLASSIFIER_ADAPTER: str = "claude"   # claude | fashionclip | custom
+    CLASSIFIER_ADAPTER: str = "claude"   # mock | claude | fashionclip | custom
 
 
 settings = Settings()

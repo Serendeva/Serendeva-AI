@@ -6,7 +6,7 @@ Health check endpoints for the worker service.
 Lets the NestJS API (and later, a load balancer) confirm the worker
 process is alive and responding.
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Request
 
 from worker.config import settings
 from shared.logger import setup_logger
@@ -29,18 +29,17 @@ async def health_check() -> dict:
     return {"status": "ok", "app_name": settings.APP_NAME, "app_version": settings.APP_VERSION}
 
 @router.get("/ready")
-async def readiness() -> dict:
+async def readiness(request: Request) -> dict:
     """
-    Readiness probe.
- 
-    Placeholder for now — will check Redis connectivity once the
-    BullMQ consumer (worker/jobs/consumer.py) is wired up.
+    Readiness probe: 200 only while the queue consumer is running.
+
+    A worker that cannot reach Redis is not ready, whatever its HTTP server says.
     """
-    checks = {
-        "redis": "not_configured",  # becomes "ok" / "down" once jobs/consumer.py exists
-    }
- 
-    return {
-        "status": "ok",
-        "checks": checks,
-    }
+    consumer = getattr(request.app.state, "consumer", None)
+    if consumer is None:
+        checks = {"queue_consumer": "disabled"}
+    elif consumer.is_running:
+        checks = {"queue_consumer": "ok", "queues": ",".join(consumer.queues)}
+    else:
+        raise HTTPException(status_code=503, detail={"queue_consumer": "down"})
+    return {"status": "ok", "checks": checks}

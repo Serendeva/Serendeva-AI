@@ -1,0 +1,137 @@
+# PROGRESS — serendeva-ai
+
+> Living tracker. **Read before starting; update when you finish.** Tick a box only when the work is done **and verified** (say how in the changelog). `AGENTS/` describes the intended design; this file says where reality is. How to build each remaining handler: `AGENTS/HANDLER_GUIDE.md`.
+
+**Last updated:** 2026-11-01 · Contract pinned: **1.2.0** (platform `develop` @ `801d219`) · Target runtime: **Python 3.12** · Branch with the current work: `feature/SEV-0-platform-contract-alignment` (local, not pushed; working tree clean at last check)
+
+Platform release candidate: **2026-12-11** (`serendeva-platform/PROGRESS.md`).
+
+---
+
+## 0. Where We Are (summary)
+
+| Area | State |
+|---|---|
+| Foundation: layout, config, logging, exceptions, Docker, compose | **Done** |
+| Contract & queue plumbing: schema vendoring, generated models, registry, parse/build, dispatcher + retry protocol, BullMQ consumer, health | **Done**; verified locally against the real API, Postgres and Redis for one job type |
+| Handlers | **1 of 7 exists** (`outfit:recommend`), and it runs a **constant-score mock scorer** |
+| Real models / providers (Claude Vision, MediaPipe, mesh, try-on, background removal) | **None built**; the adapter folders are empty |
+| Storage | R2 adapter written and unit-tested; **never run against a real bucket**; not wired into the app |
+| Quality gates (CI, lint, types, structured logs) | **Not built** |
+
+Rough share of the planned worker functionality that is production-real: foundation and contract about 90%; handlers 1 of 7 by count (and that one is mock-quality); intelligence about 5%. In effort terms, the infrastructure that is done is the smaller half: all the CV, 3D and ML work remains. The user-visible effect today: daily outfit suggestions run end to end but are constant-score and category-blind; every wardrobe upload and avatar request waits in its queue because no handler consumes it.
+
+---
+
+## 1. Foundation
+
+- [x] Modular monolith layout: `worker/`, `fim/`, `shared/`
+- [x] Hexagonal layering (ports / adapters / usecases / dependencies)
+- [x] Settings (`shared/config.py`, `worker/config.py`), logger, domain exceptions
+- [x] `.gitignore`, `.dockerignore`
+- [x] `Dockerfile.worker`, `Dockerfile.fim`, `docker-compose.yml` (dev), `docker-compose.prod.yml` (Droplet B)
+- [x] `.env.example` rewritten for the queue architecture
+- [x] Client-facing UI removed; production surface is health only; debug routes behind `DEBUG_ROUTES_ENABLED`
+- [x] `AGENTS/` documentation set, `CLAUDE.md`, `AGENTS.md`, `PROGRESS.md`
+- [ ] CI pipeline (tests on 3.12, contract `--check`, image build)
+- [ ] Lint / type-check configuration (`ruff`, `mypy`)
+- [ ] Structured (JSON) logging with `traceId` on every job line
+- [ ] Remove or finish the pre-contract scaffolding (see §8)
+
+## 2. Contract & Queue
+
+- [x] Platform schema vendored byte-for-byte; provenance in `source.json`
+- [x] Pydantic models generated for all envelopes and all 7 job types (`generated.py`)
+- [x] Table-driven registry (`JOB_SPECS`) with a test against the artifact
+- [x] `parse_job`, `build_result`, `build_failure`, `parse_result`
+- [x] Dispatcher with the retry/failure protocol (unit tested)
+- [x] BullMQ consumer: one worker per queue that has a handler; registry concurrency
+- [x] `/health/ready` reports consumer status (503 when down)
+- [x] Signed-callback client (HMAC) — unit tested
+- [ ] Signed callback exercised against a running API
+- [ ] Retry / backoff exercised on real Redis with a failing handler
+- [ ] `CONTRACT_VERSION_MISMATCH` exercised end-to-end
+- [ ] Oversized-payload pointer (`inputKey`) support, once the platform defines and produces it (§7)
+
+## 3. Handlers
+
+Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platform" = what `serendeva-platform` does today for that job.
+
+| Order | Job type | Queue | Handler | Platform today | Needs |
+|---|---|---|---|---|---|
+| 1 | `garment:process` | `garment` | [ ] | Enqueued on every upload; listens; trusts classification only at confidence ≥ 0.6 | Object store, background removal (provider undecided), Claude classifier, thumbnail, colours |
+| 2 | `outfit:recommend` | `outfit` | [x] built, **mock-quality** | Enqueued; listens; persists outfits; push | Rule-based scorer, wider port, real `reasoning`, real `modelVersion` |
+| 3 | `avatar:generate` | `avatar` | [ ] | Enqueued for the photo-based and measurements-based flows; listens | MediaPipe landmarks, mesh builder (design undecided), photo deletion + `photosDeleted`, final keys written last |
+| 4 | `avatar:render-try-on` | `avatar` | [ ] | Enqueued; listens; accepts keys only inside the try-on job folder | Try-on provider (Replicate IDM-VTON planned); needs 1 and 3 |
+| 5 | `garment:generate-3d` | `garment` | [ ] | Contract only, behind a flag; **not verified** whether anything enqueues it | Mesh provider |
+| 6 | `catalog:process` | `catalog` | [ ] | Contract only; vendor module not built; **no `catalog` listener** | Reuse the garment pipeline; platform listener first |
+| 7 | `body:measure` | `body` | [ ] | Producer (`POST /users/me/body-metrics/detect`) and `body` listener merged 2026-11-01 (platform PR #99); requests wait QUEUED | Landmark adapter shared with `avatar:generate`; reference-object scale; photo deletion + `photosDeleted` |
+
+## 4. Storage
+
+- [x] `ObjectStorePort` + `R2ObjectStore` with prefix guard (`users/ vendors/ tmp/`) and `..` rejection — unit tested
+- [x] `get_object_store()` wiring in `worker/dependencies/object_store.py`; fails at wiring time naming the empty `R2_*` setting (unit tested; no handler uses it yet)
+- [ ] `R2ObjectStore` run against a real bucket with the worker-scoped token
+- [ ] Body-photo deletion + `photosDeleted` attestation (with `avatar:generate`)
+
+## 5. Intelligence
+
+- [x] FIM service skeleton with mock scorer (`MockScorer`, constant 0.75)
+- [ ] Slot-aware combination builder (the current one ignores category and `maxResults`)
+- [ ] Rule-based scorer (colour harmony, occasion/season, weather, preferences, diversity, recency) + real `reasoning`
+- [ ] Claude Vision classifier adapter
+- [x] Typed ports for `garment:process`: `BackgroundRemoverPort`, `GarmentClassifierPort` (adapters still to build)
+- [ ] Background removal adapter (provider decision)
+- [ ] MediaPipe landmark adapter
+- [ ] Body mesh builder (Phase 1 design decision)
+- [ ] Try-on renderer adapter
+- [ ] Phase 2 models (FashionCLIP, SAM, Polyvore GNN, SMPL-X)
+
+## 6. Verification Status
+
+| Check | Result |
+|---|---|
+| Contract check + 108 unit tests on Python 3.12 (container) | passing; re-run 2026-11-01 |
+| `outfit:recommend` end to end: API → Redis/BullMQ → worker → API → Socket.io → REST | verified locally 2026-11-01 |
+| Job queued while the worker is stopped stays `QUEUED`, completes after restart | verified locally 2026-11-01 |
+| Not verified | Real R2; signed callback against the API; retries on real Redis; non-outfit job types; production compose on Droplet B; any behaviour of the platform's staging environment |
+
+## 7. Known Cross-Repo Gaps (platform side — not changed here)
+
+- The API's `QueueEventsListener` listens to `garment`, `body`, `avatar`, `outfit`; results from `catalog` would not be persisted.
+- `body:measure` has a producer since platform PR #99 (2026-11-01). It rejects results below confidence 0.5 (placeholder floor, to tune against the real worker) and refuses `referenceObject: NONE`.
+- The platform documents an R2 pointer for snapshots over 100 KB (`{ "inputKey": "tmp/jobs/{jobId}/input.json" }`, `CONTRACTS_AND_EVENTS.md` §3.1) but it is **not in the schema and not produced yet** (no hits in the platform's API or types). A very large wardrobe is a platform-side concern first; this worker would reject the pointer shape as malformed.
+- The API accepts a non-numeric `JWT_*_TTL` (for example `15m`) silently, producing instantly-expiring tokens; the rig must use seconds.
+- `serendeva-platform/PROGRESS.md` said "the AI worker does not exist yet" and listed "Worker reads `envelope.data`" as open. Corrected on 2026-11-01 (platform docs only, uncommitted there; see its §2.9 for the platform-side actions this repo surfaced).
+
+## 8. Technical Debt in This Repo
+
+Found by reading the code on 2026-11-01; the resolutions are in `AGENTS/HANDLER_GUIDE.md` §4.
+
+- Pre-contract ports return URLs or untyped dicts (`body_fitter`, `clothing_classifier`, `garment_mesh_generator`, `size_estimator`).
+- `usecases/scan_body.py` and `detect_clothing.py` fetch empty bytes (`TODO`); only the debug routes use them.
+- `OutfitRecommenderPort.rank` passes only ids, occasion and weather; the handler reads only `id` and `category` from each garment, ignores `user.preferences` and `recentOutfits`, and `reasoning` is a fixed sentence.
+- `fim/usecases/suggest_outfit.py` ignores category and `maxResults` (`combinations(ids, 3)[:5]`).
+- `worker/config.py`: `CLASSIFIER_ADAPTER` defaults to `claude` with no adapter; `FIM_ADAPTER=http` raises `NotImplementedError`.
+- Tests cover contract, dispatcher, outfit handler, callback/store, consumer queue selection and registry; there are **no tests under `tests/fim/`** and none for the health routes.
+
+## 9. Next Up (in order)
+
+1. Shared groundwork G1–G5 (`HANDLER_GUIDE.md` §2): **done** for object-store wiring (G1), `garment:process` ports (G3), `run_blocking` helper (G4) and the platform-shaped `garment:process` fixtures (G5); still open: real-bucket check (G2, needs the worker-scoped token), CI (G6), ports for the other jobs.
+2. `garment:process` (blocks every wardrobe upload). Decide the background-removal provider first.
+3. Rule-based outfit scorer and the wider recommender port.
+4. CI (G6), so the above stops depending on someone remembering the container command.
+5. `avatar:generate`, then `avatar:render-try-on`. Both need owner decisions (mesh approach; try-on provider and budget).
+
+Open decisions for the owner are collected in `AGENTS/HANDLER_GUIDE.md` §5 (background-removal provider, Phase 1 mesh approach, scale source for photo avatars, try-on provider and per-job budget).
+
+## 10. Changelog
+
+- 2026-11-05 — `outfit:recommend`: garments whose `category` is outside the contract enum are now left out of the wardrobe instead of failing result validation (which the dispatcher turned into three useless BullMQ retries). Added `tests/worker/test_outfit_end_to_end.py` (real dispatcher + handler + in-process FIM; the unknown-category case was seen failing first) and an architecture test that `worker/` imports `fim/` only in `adapters/fim_client/`. Verified: contract check and 128 tests pass on Python 3.12 (local venv, not the container). Not verified: real Redis/API round trip.
+- 2026-11-03 — Groundwork for `garment:process` (branch `feature/SEV-0-garment-process-groundwork`): `get_object_store()` wiring, `BackgroundRemoverPort` and `GarmentClassifierPort` (typed; the pre-contract classifier port stays for the debug routes), `run_blocking` (`worker/utils/blocking.py`), `ConfigurationError`/`BackgroundRemovalError`, platform-shaped `garment:process` fixtures and contract tests. No handler registered, so `garment` is still not consumed. Verified: contract check and 125 tests pass on Python 3.12 (container). Not verified: real R2 bucket.
+- 2026-11-01 — Platform PR #99 merged: `body:measure` now has a producer and a listener; updated the handler table, cross-repo gaps and the related architecture, contract, project-idea and handler-guide text. Docs only.
+- 2026-11-01 — Docs audit against the code and the platform: corrected stale R2 key paths (avatar, try-on, body photos) and the low-confidence rule in `CONTRACTS_AND_EVENTS.md` and `DATA_LIFECYCLE.md`; recorded that `avatar:generate` carries body photos; added `AGENTS/HANDLER_GUIDE.md` and `docs/README.md`; added the completion summary, technical debt and cross-repo gaps to this file. Docs only. Verified: contract check and 108 tests pass on Python 3.12 in the container.
+- 2026-11-01 — Added `AGENTS/` documentation set (guidelines, architecture, contracts, code standards, security, data lifecycle, operations, tech stack, folder structure, repository management, testing, project idea), `CLAUDE.md`, `AGENTS.md` and this tracker. Docs only; no code change.
+- 2026-11-01 — Queue consumer, dispatcher, outfit handler, R2 adapter, callback client, Docker and compose, docs for the queue protocol; verified `outfit:recommend` end to end against the real platform API, Postgres and Redis.
+- 2026-11-01 — Contract models generated for all job types; registry test against the vendored artifact.
+- 2026-11-01 — `.gitignore`, `.dockerignore`, Dockerfiles, compose stacks.

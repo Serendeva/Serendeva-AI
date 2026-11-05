@@ -1,0 +1,26 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_garment_001",
+  "type": "garment:process",
+  "status": "COMPLETED",
+  "entityId": "garment_demo_top",
+  "result": {
+    "processedImageKey": "users/user_demo/garments/garment_demo_top/processed.png",
+    "thumbnailKey": "users/user_demo/garments/garment_demo_top/thumb.webp",
+    "classification": {
+      "category": "TOP",
+      "style": "CASUAL",
+      "primaryColor": "#4A90D9",
+      "secondaryColor": "#FFFFFF",
+      "colorPalette": ["#4A90D9", "#FFFFFF"],
+      "fabric": "cotton",
+      "tags": ["t-shirt", "short-sleeve"],
+      "confidence": 0.91
+    },
+    "detectedMeasurements": null
+  },
+  "error": null,
+  "startedAt": "2026-11-03T09:00:01.000Z",
+  "finishedAt": "2026-11-03T09:00:04.000Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}

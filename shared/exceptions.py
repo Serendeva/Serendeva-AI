@@ -45,12 +45,19 @@ class SerendevaException(Exception):
 # ── Clothing detection errors ────────────────────────────────────────────────
 
 class ImageDownloadError(SerendevaException):
-    """Raised when an image cannot be downloaded from S3."""
+    """Raised when an image cannot be downloaded from Cloudflare R2."""
     pass
 
 
 class ClassificationFailedError(SerendevaException):
     """Raised when the AI classifier fails to process a clothing image."""
+    pass
+
+
+# ── Garment image errors ──────────────────────────────────────────────────────
+
+class BackgroundRemovalError(SerendevaException):
+    """Raised when a garment cannot be separated from its background (becomes BG_REMOVAL_FAILED)."""
     pass
 
 
@@ -88,5 +95,29 @@ class InvalidQRDataError(SerendevaException):
 # ── Storage errors ─────────────────────────────────────────────────────────────
 
 class StorageUploadError(SerendevaException):
-    """Raised when uploading a file (avatar, processed image) to S3 fails."""
+    """Raised when uploading a file (avatar, processed image) to Cloudflare R2 fails."""
     pass
+
+# ── Configuration errors ──────────────────────────────────────────────────────
+
+class ConfigurationError(SerendevaException):
+    """Raised at startup when a required setting is missing. Names the setting, never its value."""
+    pass
+
+
+# ── Queue job failures ────────────────────────────────────────────────────────
+
+class JobFailedError(SerendevaException):
+    """
+    A job failed in a way the platform should hear about with a specific code.
+
+    `code` must be one of the contract's worker error codes (shared.contracts.WORKER_ERROR_CODES).
+    `retryable=False` ends the job at once (retrying cannot help, e.g. no person in the photo).
+    `message` is stored and shown in logs: never put user data, keys or measurements in it.
+    """
+
+    def __init__(self, code: str, message: str, *, retryable: bool = False):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.retryable = retryable

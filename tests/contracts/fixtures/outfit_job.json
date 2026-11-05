@@ -1,0 +1,60 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_outfit_001",
+  "traceId": "trace_demo_001",
+  "userId": "user_demo",
+  "enqueuedAt": "2026-10-27T09:00:00Z",
+  "data": {
+    "requestType": "DAILY",
+    "date": "2026-10-27",
+    "occasion": null,
+    "calendarEventId": null,
+    "weather": null,
+    "constraints": {
+      "includeVendorItems": false,
+      "budget": null,
+      "currency": "USD",
+      "maxResults": 5
+    },
+    "user": {
+      "id": "user_demo",
+      "skinTone": "#8D5524",
+      "preferences": {
+        "preferredStyles": ["CASUAL"],
+        "dislikedColors": ["#FF0000"]
+      }
+    },
+    "garments": [
+      {
+        "id": "garment_demo_top",
+        "category": "TOP",
+        "style": "CASUAL",
+        "season": ["SUMMER"],
+        "primaryColor": "#FFFFFF",
+        "secondaryColor": null,
+        "colorPalette": ["#FFFFFF"],
+        "fabric": "cotton",
+        "tags": ["short-sleeve"],
+        "wearCount": 2,
+        "lastWornAt": "2026-10-20T08:00:00Z",
+        "isFavorite": true
+      },
+      {
+        "id": "garment_demo_bottom",
+        "category": "BOTTOM",
+        "style": "CASUAL",
+        "season": ["ALL_SEASON"],
+        "primaryColor": "#1B2A41",
+        "secondaryColor": null,
+        "colorPalette": ["#1B2A41"],
+        "fabric": "cotton",
+        "tags": ["trousers"],
+        "wearCount": 0,
+        "lastWornAt": null,
+        "isFavorite": false
+      }
+    ],
+    "recentOutfits": [],
+    "catalogCandidates": []
+  }
+}

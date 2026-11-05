@@ -10,7 +10,7 @@ and adds only the fields that service specifically needs.
     from shared.config import BaseAppSettings
 
     class Settings(BaseAppSettings):
-        AWS_ACCESS_KEY_ID: str = ""
+        R2_ACCESS_KEY_ID: str = ""
         ANTHROPIC_API_KEY: str = ""
         # ...worker-only fields
 
@@ -39,10 +39,3 @@ class BaseAppSettings(BaseSettings):
     # Server
     HOST: str = "0.0.0.0"
     PORT: int = 8000
-
-    # Internal API key — NestJS sends this, every service verifies it
-    # the same way, so it lives here rather than being redefined twice
-    INTERNAL_API_KEY: str = ""
-
-    # NestJS callback — both worker and fim report async job results here
-    NESTJS_CALLBACK_URL: str = "http://localhost:3000/api/ai/callback"
