@@ -5,10 +5,12 @@ The platform persists the outfits, checks ownership and READY status, and drops 
 """
 from __future__ import annotations
 
+from typing import get_args
+
 from pydantic import BaseModel
 
 from shared.contracts import ParsedJob
-from shared.contracts.generated import OutfitRecommendResult
+from shared.contracts.generated import Item, OutfitRecommendResult
 from shared.exceptions import EmptyWardrobeError
 from shared.logger import setup_logger
 from worker.ports.outbound.outfit_recommender import OutfitRecommenderPort
@@ -17,6 +19,7 @@ logger = setup_logger(__name__)
 
 JOB_TYPE = "outfit:recommend"
 _MIN_ITEMS = 2
+_CATEGORIES = frozenset(get_args(Item.model_fields["category"].annotation))  # from the generated contract
 
 
 class OutfitRecommendHandler:
@@ -28,11 +31,13 @@ class OutfitRecommendHandler:
 
     async def handle(self, job: ParsedJob) -> BaseModel:
         data = job.data
-        # id -> category from the trimmed projection; entries without both are unusable.
+        # id -> category from the trimmed projection. Entries without an id, or with a category outside the
+        # contract enum, are unusable: the result schema would reject them and the job would be retried for
+        # nothing, so they are left out of the wardrobe instead.
         category_by_id = {
             g["id"]: g["category"]
             for g in data.garments
-            if isinstance(g.get("id"), str) and isinstance(g.get("category"), str)
+            if isinstance(g.get("id"), str) and g.get("category") in _CATEGORIES
         }
         if len(category_by_id) < _MIN_ITEMS:
             return self._result([])
