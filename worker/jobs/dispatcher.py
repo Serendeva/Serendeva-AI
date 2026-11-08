@@ -24,7 +24,9 @@ from shared.contracts import (
     parse_job,
 )
 from shared.exceptions import (
+    BackgroundRemovalError,
     BodyFittingError,
+    ClassificationFailedError,
     ImageDownloadError,
     JobFailedError,
     LandmarkDetectionError,
@@ -40,6 +42,8 @@ logger = setup_logger(__name__)
 # The message is fixed text: exception strings from adapters can contain object keys or URLs.
 _CODE_BY_EXCEPTION: tuple[tuple[type[SerendevaException], str, str], ...] = (
     (ImageDownloadError, "INPUT_ASSET_MISSING", "An input asset could not be read"),
+    (BackgroundRemovalError, "BG_REMOVAL_FAILED", "The garment could not be separated from its background"),
+    (ClassificationFailedError, "CLASSIFICATION_LOW_CONFIDENCE", "The garment could not be classified"),
     (LandmarkDetectionError, "LANDMARKS_NOT_FOUND", "No body landmarks were found"),
     (BodyFittingError, "MESH_GENERATION_FAILED", "The body mesh could not be fitted"),
 )
