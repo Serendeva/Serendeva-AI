@@ -14,11 +14,11 @@ anthropic==0.40.0              # Claude Vision API client
 mediapipe==0.10.18             # pose landmark detection
 opencv-python-headless==4.10.0.84  # image processing
                                     # headless = no GUI, safe for servers
-Pillow==11.0.0                 # image open / save / convert
+# Pillow is now in requirements.txt (garment:process needs it in the base image)
 open3d==0.18.0                 # 3D mesh manipulation + .glb export
  
 # ── Phase 1 — Colour Utils (install when building colour_utils) ──────
-scikit-learn==1.6.0            # K-Means for dominant colour extraction
+# scikit-learn is now in requirements.txt (garment:process colours)
 webcolors==24.11.1             # hex code → colour name mapping
  
 # ── Phase 2 — FashionCLIP (install when ready for Phase 2) ──────────
