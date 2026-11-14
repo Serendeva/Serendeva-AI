@@ -2,7 +2,7 @@
 
 > Living tracker. **Read before starting; update when you finish.** Tick a box only when the work is done **and verified** (say how in the changelog). `AGENTS/` describes the intended design; this file says where reality is. How to build each remaining handler: `AGENTS/HANDLER_GUIDE.md`.
 
-**Last updated:** 2026-11-01 · Contract pinned: **1.2.0** (platform `develop` @ `801d219`) · Target runtime: **Python 3.12** · Branch with the current work: `feature/SEV-0-platform-contract-alignment` (local, not pushed; working tree clean at last check)
+**Last updated:** 2026-11-14 · Contract pinned: **1.2.0** (platform `develop` @ `801d219`) · Target runtime: **Python 3.12** · Branch with the current work: `feature/SEV-0-platform-contract-alignment` (local, not pushed; working tree clean at last check)
 
 Platform release candidate: **2026-12-11** (`serendeva-platform/PROGRESS.md`).
 
@@ -60,7 +60,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 | Order | Job type | Queue | Handler | Platform today | Needs |
 |---|---|---|---|---|---|
 | 1 | `garment:process` | `garment` | [ ] handler + tests built (2026-11-05), **not registered** | Enqueued on every upload; listens; trusts classification only at confidence ≥ 0.6 | Real adapters for `BackgroundRemoverPort` (provider undecided), `GarmentClassifierPort` (Claude), `GarmentImagingPort` (Pillow + scikit-learn); then register in `dependencies/queue.py` |
-| 2 | `outfit:recommend` | `outfit` | [x] built, **mock-quality** | Enqueued; listens; persists outfits; push | Rule-based scorer, wider port, real `reasoning`, real `modelVersion` |
+| 2 | `outfit:recommend` | `outfit` | [x] built, **mock-quality** | Enqueued; listens; persists outfits; push | Rule-based scorer, real `reasoning`, real `modelVersion` (port is wide and candidates are slot-aware as of 2026-11-14) |
 | 3 | `avatar:generate` | `avatar` | [ ] | Enqueued for the photo-based and measurements-based flows; listens | MediaPipe landmarks, mesh builder (design undecided), photo deletion + `photosDeleted`, final keys written last |
 | 4 | `avatar:render-try-on` | `avatar` | [ ] | Enqueued; listens; accepts keys only inside the try-on job folder | Try-on provider (Replicate IDM-VTON planned); needs 1 and 3 |
 | 5 | `garment:generate-3d` | `garment` | [ ] | Contract only, behind a flag; **not verified** whether anything enqueues it | Mesh provider |
@@ -77,7 +77,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 ## 5. Intelligence
 
 - [x] FIM service skeleton with mock scorer (`MockScorer`, constant 0.75)
-- [ ] Slot-aware combination builder (the current one ignores category and `maxResults`)
+- [x] Slot-aware combination builder (`fim/usecases/outfit_candidates.py`, BL-105; bounded, deterministic, `max_results` honoured; verified in the Python 3.12 container, see changelog 2026-11-14)
 - [ ] Rule-based scorer (colour harmony, occasion/season, weather, preferences, diversity, recency) + real `reasoning`
 - [ ] Claude Vision classifier adapter
 - [x] Typed ports for `garment:process`: `BackgroundRemoverPort`, `GarmentClassifierPort` (adapters still to build)
@@ -110,8 +110,8 @@ Found by reading the code on 2026-11-01; the resolutions are in `AGENTS/HANDLER_
 
 - Pre-contract ports return URLs or untyped dicts (`body_fitter`, `clothing_classifier`, `garment_mesh_generator`, `size_estimator`).
 - `usecases/scan_body.py` and `detect_clothing.py` fetch empty bytes (`TODO`); only the debug routes use them.
-- `OutfitRecommenderPort.rank` passes only ids, occasion and weather; the handler reads only `id` and `category` from each garment, ignores `user.preferences` and `recentOutfits`, and `reasoning` is a fixed sentence.
-- `fim/usecases/suggest_outfit.py` ignores category and `maxResults` (`combinations(ids, 3)[:5]`).
+- `OutfitRecommenderPort` is typed and wide (BL-104), but the scorer behind it is still the mock: no weather, occasion, colour, preference or recency logic, `reasoning` is a fixed sentence and `modelVersion` is `fim-mock-0.1.0`.
+- `fim/usecases/suggest_outfit.py`: candidates are slot-aware and `maxResults` is honoured (BL-105); scoring is still the mock's constant.
 - `worker/config.py`: `CLASSIFIER_ADAPTER` defaults to `claude` with no adapter; `FIM_ADAPTER=http` raises `NotImplementedError`.
 - Tests cover contract, dispatcher, outfit handler, callback/store, consumer queue selection and registry; there are **no tests under `tests/fim/`** and none for the health routes.
 
@@ -127,6 +127,7 @@ Open decisions for the owner are collected in `AGENTS/HANDLER_GUIDE.md` §5 (bac
 
 ## 10. Changelog
 
+- 2026-11-14 — `outfit:recommend` BL-104 and BL-105 (branch `feature/SEV-0-slot-aware-recommender`). The recommender port is typed: `RecommendationRequest` (garment projection with style, season, colour, wear count, last worn and favourite; preferences; recent outfits; weather; occasion; `max_results`) in, `RankedOutfit` (ids, score 0-1, reasoning) out, and `model_version` is a property of the port, so an empty run still names the scorer. `worker/utils/outfit_snapshot.py` narrows the open-dictionary snapshot: a field of the wrong type becomes unknown instead of raising (no pointless BullMQ retries); only a garment with no usable id or an unknown category is dropped. The FIM has its own schemas (`fim/` never imports `worker/`; a new test enforces it), and the in-process adapter maps between them. New `fim/usecases/outfit_candidates.py`: a top and a bottom, or a dress, optionally with outerwear, footwear and an accessory; INNERWEAR is never used and ACTIVEWEAR is left out until the contract says whether it is a top or a bottom; at most 8 garments per slot and 150 candidates; deterministic, and the first candidates use different tops and bottoms. The use case honours `max_results`. **Changed:** `POST /suggest-outfit` (FIM debug service) now takes `garments` instead of `wardrobe_item_ids`, and `occasion` instead of `event_formality`. **Still the mock:** the scorer (constant 0.75), so scores, `reasoning` (a fixed sentence, now made in the FIM use case) and `modelVersion` (`fim-mock-0.1.0`) are unchanged until BL-106 and BL-107; no weather or occasion filtering yet. **Verified:** contract check and 171 tests pass on Python 3.12 (container); five mutations were each seen failing the new tests (old `combinations()` logic, no diagonal order, a boolean counted as a wear count, `max_results` ignored, hard-coded model version). **Not verified:** no CI exists, and the integration rig (real Redis and API) was not run.
 - 2026-11-05 — `garment:process` handler (`worker/jobs/handlers/garment_process.py`) and `GarmentImagingPort` (thumbnail + dominant colours from pixels). Computes everything before the first write, then writes `processed.png` and `thumb.webp` inside the garment's folder (folder taken from the payload key and checked against `garmentId`). Dispatcher now maps `BackgroundRemovalError` -> `BG_REMOVAL_FAILED` and `ClassificationFailedError` -> `CLASSIFICATION_LOW_CONFIDENCE` (both non-retryable; before, they would have been retried). **Not registered**: no real adapters exist, so `garment` is still not consumed and uploads still wait. Verified: contract check and the full suite pass on Python 3.12 (local venv, not the container); the dispatcher-mapping tests were seen failing without the change. Not verified: any real provider, real R2, rig run.
 - 2026-11-05 — `outfit:recommend`: garments whose `category` is outside the contract enum are now left out of the wardrobe instead of failing result validation (which the dispatcher turned into three useless BullMQ retries). Added `tests/worker/test_outfit_end_to_end.py` (real dispatcher + handler + in-process FIM; the unknown-category case was seen failing first) and an architecture test that `worker/` imports `fim/` only in `adapters/fim_client/`. Verified: contract check and 128 tests pass on Python 3.12 (local venv, not the container). Not verified: real Redis/API round trip.
 - 2026-11-03 — Groundwork for `garment:process` (branch `feature/SEV-0-garment-process-groundwork`): `get_object_store()` wiring, `BackgroundRemoverPort` and `GarmentClassifierPort` (typed; the pre-contract classifier port stays for the debug routes), `run_blocking` (`worker/utils/blocking.py`), `ConfigurationError`/`BackgroundRemovalError`, platform-shaped `garment:process` fixtures and contract tests. No handler registered, so `garment` is still not consumed. Verified: contract check and 125 tests pass on Python 3.12 (container). Not verified: real R2 bucket.

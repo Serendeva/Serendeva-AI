@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import pytest
+
+from fim.adapters.mock.mock_scorer import MockScorer
+from fim.schemas.outfit import OutfitSuggestRequest
+from fim.usecases.suggest_outfit import SuggestOutfitUseCase
+from shared.exceptions import EmptyWardrobeError, OutfitScoringError
+from tests.fim.factories import garment, many
+
+
+def request(garments, **overrides):  # noqa: ANN001, ANN003, ANN201
+    return OutfitSuggestRequest(user_id="u", garments=garments, **overrides)
+
+
+async def test_three_tops_give_no_suggestion() -> None:
+    response = await SuggestOutfitUseCase(MockScorer()).execute(request(many("t", "TOP", 3)))
+    assert response.suggestions == []
+
+
+async def test_an_empty_wardrobe_is_an_error_the_caller_maps_to_an_empty_result() -> None:
+    with pytest.raises(EmptyWardrobeError):
+        await SuggestOutfitUseCase(MockScorer()).execute(request([]))
+
+
+async def test_max_results_limits_the_suggestions() -> None:
+    wardrobe = many("t", "TOP", 4) + many("b", "BOTTOM", 4)
+    response = await SuggestOutfitUseCase(MockScorer()).execute(request(wardrobe, max_results=3))
+    assert len(response.suggestions) == 3
+
+
+async def test_the_best_scores_come_first() -> None:
+    class FavoursBottomTwo:
+        model_version = "test"
+
+        async def score(self, item_ids: list[str]) -> float:
+            return 0.9 if "b2" in item_ids else 0.1
+
+    wardrobe = many("t", "TOP", 3) + many("b", "BOTTOM", 3)
+    response = await SuggestOutfitUseCase(FavoursBottomTwo()).execute(request(wardrobe, max_results=3))
+    assert all("b2" in s.item_ids for s in response.suggestions)
+
+
+async def test_every_suggestion_has_reasoning_and_the_scorers_model_version() -> None:
+    wardrobe = [garment("t", "TOP"), garment("b", "BOTTOM")]
+    response = await SuggestOutfitUseCase(MockScorer()).execute(request(wardrobe))
+    assert response.model_version == MockScorer.model_version
+    assert [s.item_ids for s in response.suggestions] == [["t", "b"]]
+    assert all(s.reasoning for s in response.suggestions)
+
+
+async def test_equal_scores_keep_the_candidate_order_so_a_rerun_gives_the_same_answer() -> None:
+    wardrobe = many("t", "TOP", 4) + many("b", "BOTTOM", 4)
+    first = await SuggestOutfitUseCase(MockScorer()).execute(request(wardrobe))
+    second = await SuggestOutfitUseCase(MockScorer()).execute(request(wardrobe))
+    assert [s.item_ids for s in first.suggestions] == [s.item_ids for s in second.suggestions]
+    assert len({s.item_ids[0] for s in first.suggestions}) == 4  # not five looks built on one top
+
+
+async def test_a_scorer_failure_becomes_a_scoring_error() -> None:
+    class Broken:
+        model_version = "test"
+
+        async def score(self, item_ids: list[str]) -> float:
+            raise RuntimeError("boom")
+
+    with pytest.raises(OutfitScoringError):
+        await SuggestOutfitUseCase(Broken()).execute(request([garment("t", "TOP"), garment("b", "BOTTOM")]))
