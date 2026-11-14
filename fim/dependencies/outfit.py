@@ -1,13 +1,22 @@
-"""Wires an adapter into SuggestOutfitUseCase. Mock for now — swap for
-adapters/rule_based/rule_scorer.py once built, gated by settings.SCORER_ADAPTER."""
+"""Wires the scorer chosen by settings.SCORER_ADAPTER into SuggestOutfitUseCase."""
 from fim.adapters.mock.mock_scorer import MockScorer
+from fim.adapters.rule_based.rule_scorer import RuleScorer
+from fim.config import settings
 from fim.ports.inbound.suggest_outfit_port import SuggestOutfitPort
 from fim.ports.outbound.outfit_scorer import OutfitScorerPort
 from fim.usecases.suggest_outfit import SuggestOutfitUseCase
 
+_SCORERS: dict[str, type[OutfitScorerPort]] = {"rule": RuleScorer, "mock": MockScorer}
+
 
 def get_scorer() -> OutfitScorerPort:
-    return MockScorer()
+    try:
+        return _SCORERS[settings.SCORER_ADAPTER]()
+    except KeyError:
+        # Fail at startup, not with a made-up score: polyvore and custom have no adapter yet.
+        raise NotImplementedError(
+            f"SCORER_ADAPTER={settings.SCORER_ADAPTER!r} has no adapter; use one of {sorted(_SCORERS)}"
+        ) from None
 
 
 def get_model_version() -> str:

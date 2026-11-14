@@ -164,7 +164,7 @@ A queue is consumed only if at least one registered handler belongs to it. This 
 
 | Queue | Job types in the contract | Handler status |
 |---|---|---|
-| `outfit` | `outfit:recommend` | ✅ built (FIM scorer is still the mock; `modelVersion` says `fim-mock-…`) |
+| `outfit` | `outfit:recommend` | ✅ built (rule-based scorer, `modelVersion` `fim-rules-…`; `reasoning` is still a generic sentence) |
 | `garment` | `garment:process`, `garment:generate-3d` | ⏳ pending — needs R2 store + background removal + classifier |
 | `body` | `body:measure` | ⏳ pending — needs R2 store + MediaPipe + body fitter |
 | `avatar` | `avatar:generate`, `avatar:render-try-on` | ⏳ pending — needs R2 store + SMPL-X/mesh + try-on provider |
@@ -184,7 +184,7 @@ A queue is consumed only if at least one registered handler belongs to it. This 
 
 - **Contract-facing mapping lives in the worker**, not the FIM: `OutfitRecommendHandler` turns the platform's snapshot (`garments`, `user`, `weather`, `constraints`, `recentOutfits`) into FIM inputs and the FIM's ranked combinations back into `OutfitRecommendResult`. The FIM stays free of contract types.
 - **Hard rules the handler enforces** (they protect the platform): never return a garment that was not in the snapshot; honour `constraints.maxResults`; a wardrobe too small to dress (fewer than two usable garments) is a **valid empty result**, not an error; scores are converted to the backend's 0–100 `matchScore`; `reasoning` is **required** on every outfit (SRS NFR-28) and `modelVersion` is always set.
-- **Today's scorer is a mock** (`MockScorer`, constant 0.75) and `reasoning` is a generic sentence. Replacing the scorer (Phase 1 rule-based, Phase 2 Polyvore GNN, Phase 3 custom) is the roadmap item for this area.
+- **Today's scorer is the Phase 1 rule-based one** (`fim/adapters/rule_based/`, chosen by `SCORER_ADAPTER`) and `reasoning` is a generic sentence until BL-107. Phase 2 (Polyvore GNN) and Phase 3 (custom) have no adapter yet and stop the worker at startup if selected.
 
 ---
 

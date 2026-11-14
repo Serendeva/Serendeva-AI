@@ -1,13 +1,14 @@
 """fim/usecases/suggest_outfit.py — satisfies SuggestOutfitPort structurally.
 
 Builds wearable combinations from the wardrobe (slot-aware, see outfit_candidates.py), scores each one through the
-scorer port and returns the best `max_results`. Filtering by weather and occasion and the real reasoning text
-belong to the rule-based scorer (BL-106, BL-107)."""
+scorer port and returns the best `max_results`, kept varied (outfit_selection.py). The real reasoning text is
+BL-107; until then every outfit gets the same generic sentence."""
 from __future__ import annotations
 
-from fim.ports.outbound.outfit_scorer import OutfitScorerPort
+from fim.ports.outbound.outfit_scorer import OutfitScorerPort, ScoringContext
 from fim.schemas.outfit import OutfitCombo, OutfitSuggestRequest, OutfitSuggestResponse
 from fim.usecases.outfit_candidates import build_candidates
+from fim.usecases.outfit_selection import ScoredCandidate, select_varied
 from shared.exceptions import EmptyWardrobeError, OutfitScoringError
 from shared.logger import setup_logger
 
@@ -27,21 +28,29 @@ class SuggestOutfitUseCase:
         if not request.garments:
             raise EmptyWardrobeError("No wardrobe items to build an outfit from")
 
+        context = ScoringContext(
+            occasion=request.occasion,
+            weather=request.weather,
+            preferences=request.preferences,
+            recent_outfits=tuple(request.recent_outfits),
+        )
         try:
-            suggestions = []
+            scored = []
             for candidate in build_candidates(request.garments):
-                item_ids = [garment.id for garment in candidate]
-                score = await self.scorer.score(item_ids)
-                suggestions.append(
-                    OutfitCombo(item_ids=item_ids, score=score, reasoning=_placeholder_reasoning(len(item_ids)))
+                outfit_score = await self.scorer.score(candidate, context)
+                scored.append(
+                    ScoredCandidate(
+                        item_ids=tuple(g.id for g in candidate), score=outfit_score.value, reasons=outfit_score.reasons
+                    )
                 )
         except Exception as e:
             logger.error(f"Outfit scoring failed: {e}")
             raise OutfitScoringError("Could not generate outfit suggestions")
 
-        # sort() is stable: equal scores keep the candidate order, which is the deterministic, diverse one.
-        suggestions.sort(key=lambda c: c.score, reverse=True)
-        return OutfitSuggestResponse(
-            suggestions=suggestions[: request.max_results],
-            model_version=self.scorer.model_version,
-        )
+        suggestions = [
+            OutfitCombo(
+                item_ids=list(pick.item_ids), score=pick.score, reasoning=_placeholder_reasoning(len(pick.item_ids))
+            )
+            for pick in select_varied(scored, request.max_results)
+        ]
+        return OutfitSuggestResponse(suggestions=suggestions, model_version=self.scorer.model_version)

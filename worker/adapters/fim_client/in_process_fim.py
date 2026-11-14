@@ -17,9 +17,13 @@ from worker.ports.outbound.outfit_recommender import RankedOutfit, Recommendatio
 
 
 class InProcessFimRecommender:
+    def __init__(self) -> None:
+        # Resolved once, at startup: a SCORER_ADAPTER with no adapter must stop the worker, not fail every job.
+        self._model_version = get_model_version()
+
     @property
     def model_version(self) -> str:
-        return get_model_version()
+        return self._model_version
 
     async def recommend(self, request: RecommendationRequest) -> tuple[RankedOutfit, ...]:
         weather = request.weather
