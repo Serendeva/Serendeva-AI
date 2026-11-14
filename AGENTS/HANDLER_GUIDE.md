@@ -25,7 +25,7 @@ Rules that always apply: keys not URLs; output keys built from the ids and keys 
 | # | Task | Why / detail |
 |---|---|---|
 | G1 | **Wire the object store.** `R2ObjectStore.from_settings(...)` exists but nothing builds it. Add `get_object_store()` in `worker/dependencies/`, fed by `R2_*` settings; fail startup clearly if a handler that needs it is registered and the credential is empty. | Every handler except `outfit:recommend` needs it |
-| G2 | **Run `R2ObjectStore` against a real bucket** with the worker-scoped token: get, put, delete, a missing key, a key outside the prefixes. | Unit tests use a fake client only. `PROGRESS.md` §4 |
+| G2 | **Done 2026-11-14 (BL-093).** `R2ObjectStore` was run against a real staging bucket: get, put, rewrite, delete, a missing key, keys outside the prefixes, and a cross-bucket denial (`tests/worker/test_r2_real.py`, `R2_REAL_TEST=1`). Still open: a separate worker-only token (R2 scopes per bucket, so the prefix guard stays in code). | `PROGRESS.md` §4 |
 | G3 | **Replace the legacy ports.** `worker/ports/outbound/` still holds the pre-contract ports (table in §4). Define new ones that match the contract; keep or delete the old ones deliberately, with their debug routes. | They return URLs or untyped dicts and cannot back a real handler |
 | G4 | **A CPU-work helper.** Image and mesh work must run off the event loop (`asyncio.to_thread`, or a process pool for long CPU jobs). Put the helper in `worker/utils/` once. | Event-loop rule, `SYSTEM_ARCHITECTURE.md` §8 |
 | G5 | **Fixtures from the platform.** Capture one real payload per job type from the platform's builders (or the rig) into `tests/contracts/fixtures/`. Today only the outfit job has one. | Synthetic shapes drift from what the platform actually sends |

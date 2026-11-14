@@ -132,7 +132,7 @@ Not yet exercised on real Redis (listed under **Not verified** in `PROGRESS.md`)
 |---|---|
 | `outfit:recommend` | Unit-tested and verified end-to-end locally (scorer is the mock) |
 | Other job types | Parse/build covered by registry + contract tests; **no handlers, therefore no behavioural tests** |
-| R2 adapter | Prefix guard and error mapping unit-tested; **not run against a real bucket** |
+| R2 adapter | Prefix guard and error mapping unit-tested; run against a real staging bucket once (2026-11-14) with `tests/worker/test_r2_real.py` (`R2_REAL_TEST=1`) |
 | Callback client | Signing unit-tested; **not run against a running API** |
 | Retry behaviour | Dispatcher logic unit-tested; **not run on real Redis with a failing handler** |
 | Python 3.12 only | Tests are not run on other interpreters |
