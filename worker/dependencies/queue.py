@@ -22,8 +22,8 @@ def get_outfit_recommender() -> OutfitRecommenderPort:
 
 
 def get_job_handlers() -> list[JobHandler]:
-    # Model version is reported to the platform for explainability (SRS NFR-28). The scorer is still the mock.
-    return [OutfitRecommendHandler(get_outfit_recommender(), model_version="fim-mock-0.1.0")]
+    # The recommender reports its scorer's version to the platform for explainability (SRS NFR-28).
+    return [OutfitRecommendHandler(get_outfit_recommender())]
 
 
 def get_queue_consumer() -> QueueConsumer:
