@@ -71,7 +71,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 
 - [x] `ObjectStorePort` + `R2ObjectStore` with prefix guard (`users/ vendors/ tmp/`) and `..` rejection — unit tested
 - [x] `get_object_store()` wiring in `worker/dependencies/object_store.py`; fails at wiring time naming the empty `R2_*` setting (unit tested; no handler uses it yet)
-- [x] `R2ObjectStore` run against a real bucket (BL-093, 2026-11-14; a bucket-scoped token, not yet a separate worker-only one; see changelog)
+- [x] `R2ObjectStore` run against a real bucket (BL-093, 2026-11-14; with its own worker token, see changelog)
 - [ ] Body-photo deletion + `photosDeleted` attestation (with `avatar:generate`)
 
 ## 5. Intelligence
@@ -128,6 +128,7 @@ Open decisions for the owner are collected in `AGENTS/HANDLER_GUIDE.md` §5 (bac
 
 ## 10. Changelog
 
+- 2026-11-14 — The worker now has **its own R2 token** (`serendeva-staging-worker`, Object Read & Write, scoped to the `serendeva-staging` bucket), separate from the platform's `serendeva-staging-api`, so either key can be revoked without touching the other. The real-bucket check (`tests/worker/test_r2_real.py`) was re-run with the worker key: 7 of 7 passed. The key is only in the local gitignored `.env`. **Limit:** R2 tokens scope per bucket, not per prefix, so the `users/`, `vendors/`, `tmp/` limit is still enforced by `R2ObjectStore` alone; for a real per-prefix boundary the worker would need its own bucket. For production make the same two tokens (and consider a TTL) for the production bucket. No code changed.
 - 2026-11-14 — G2 / BL-093: `R2ObjectStore` run against a real Cloudflare R2 staging bucket (`serendeva-staging`) with an Object Read & Write token scoped to that bucket. New `tests/worker/test_r2_real.py` (skipped unless `R2_REAL_TEST=1`, so the default run is unchanged: 213 passed, 7 skipped). **Verified (7 of 7 passed):** put then get, a rewrite replaces the object (re-run safe), delete then get is `ImageDownloadError`, deleting a missing key does not raise, keys outside `users/`, `vendors/`, `tmp/` (and `..` paths) are refused before any request without echoing the key, and the token is denied (`AccessDenied`) on another bucket in the same account. **Not verified:** the prefix limit is enforced by this adapter only, because R2 tokens scope per bucket, not per prefix; the token is the one the platform also uses, not a separate worker-only token; no signed-callback or full job run against the bucket; no CI.
 - 2026-11-14 — `LICENSE` added: proprietary, all rights reserved (chosen by the owner for both repos, platform BL-043). The repo had no licence file. No legal review of the wording; no code changed.
 - 2026-11-14 — Docs: the `inputKey` R2 pointer is closed as not needed. The platform now enforces a 90 KB snapshot budget when it builds the `outfit:recommend` payload (BL-049), so the worker never receives a pointer. `PROGRESS.md` §5 and §7 and `AGENTS/CONTRACTS_AND_EVENTS.md` updated. Docs only; no code or tests changed.
