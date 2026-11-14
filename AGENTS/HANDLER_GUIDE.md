@@ -42,7 +42,7 @@ Ordered by what the platform and the apps are waiting on (the platform already e
 |---|---|---|
 | 0 | G1, G2, G3, G4, G5 | Everything below depends on them |
 | 1 | `garment:process` | Every wardrobe upload enqueues it; today those garments never leave `PROCESSING` |
-| 2 | `outfit:recommend` quality (rule-based scorer) | Done except the reasoning text (BL-107): slot-aware, rule-scored combinations with a real `modelVersion` |
+| 2 | `outfit:recommend` quality (rule-based scorer) | Done (BL-104 to BL-107): slot-aware, rule-scored combinations with real reasoning and a real `modelVersion`; weights not yet tuned on real wardrobes |
 | 3 | `avatar:generate` | The live avatar flow (photo-based or measurements-based); includes photo deletion |
 | 4 | `avatar:render-try-on` | Needs 1 and 3 (processed garment images, an avatar mesh) |
 | 5 | `garment:generate-3d` | Optional (`options.generate3d` defaults to false); confirm the platform enqueues it before investing |
@@ -65,7 +65,7 @@ Found by reading the code on 2026-11-01. These are the concrete first tasks of t
 | `ports/outbound/outfit_recommender.py` | **Done (BL-104, 2026-11-14).** The port takes a typed `RecommendationRequest` (garment projection, preferences, recent outfits, weather, occasion, `max_results`) and returns `RankedOutfit`s (ids, score, reasoning); `model_version` is a property of the port. The handler narrows the open-dictionary snapshot in `worker/utils/outfit_snapshot.py` | — |
 | `fim/usecases/suggest_outfit.py` | **Slot-aware candidates done (BL-105, 2026-11-14)**: `outfit_candidates.py` builds top + bottom or dress, with optional outerwear, footwear and accessory, bounded by `MAX_PER_SLOT` and `MAX_CANDIDATES`, and `max_results` is honoured. Scoring is the rule-based scorer (BL-106, `fim/adapters/rule_based/`), and `outfit_selection.py` keeps the returned set varied | — |
 | `worker/config.py` | `CLASSIFIER_ADAPTER` defaults to `"claude"` but no adapter exists; `FIM_ADAPTER=http` raises `NotImplementedError` | Add the adapter, or default to a value that fails loudly at startup |
-| `worker/jobs/handlers/outfit_recommend.py` | The full projection now reaches the recommender (BL-104). `modelVersion` is the rule-based scorer's (`fim-rules-1.0.0`). Still open: `reasoning` is the fixed sentence "A N-piece look built from your wardrobe." (produced in the FIM use case) | Real reasoning from the scorer's `reasons` (BL-107) |
+| `worker/jobs/handlers/outfit_recommend.py` | The full projection now reaches the recommender (BL-104). `modelVersion` is the rule-based scorer's (`fim-rules-1.0.0`) and `reasoning` is the scorer's `reasons` (BL-107); a plain fallback sentence is used only when the scorer gives none | — |
 
 ---
 

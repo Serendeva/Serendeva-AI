@@ -69,7 +69,7 @@ Ordered by dependency (a later item needs the earlier ones):
 1. **Done:** contract alignment, queue consumer, dispatcher/retry protocol, `outfit:recommend` handler (rule-based scorer), R2 adapter (not yet run against a real bucket), signed-callback client, Docker/compose, local end-to-end verification, `AGENTS/` docs.
 2. **Groundwork:** wire the object store, run it against a real bucket, replace the pre-contract ports with typed ones, add platform-shaped fixtures and CI (`HANDLER_GUIDE.md` §2).
 3. **`garment:process`:** background removal + classification (Claude adapter), thumbnails, tests, rig run. The platform already enqueues it on every upload and listens to the `garment` queue, so this is the first user-visible blocker.
-4. **Real recommendation:** the rule-based scorer, slot-aware combinations and a real `modelVersion` are done (BL-104 to BL-106); real `reasoning` text (BL-107) is next.
+4. **Real recommendation:** the rule-based scorer, slot-aware combinations and a real `modelVersion` and real `reasoning` text are done (BL-104 to BL-107); tuning the weights on real wardrobes is next.
 5. **`avatar:generate`:** the live avatar flow, photo-based or measurements-based: MediaPipe landmarks, a Phase 1 mesh builder, photo deletion with the `photosDeleted` attestation, final objects written last.
 6. **`avatar:render-try-on`:** provider-backed try-on render (needs 3 and 5).
 7. **`garment:generate-3d`** (optional, behind a platform flag), **`catalog:process`** with Stage 2 (needs the platform's vendor module and a `catalog` listener).
