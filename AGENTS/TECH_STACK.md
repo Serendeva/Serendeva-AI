@@ -44,7 +44,7 @@ Why BullMQ and not something Python-native (Celery/RQ/Arq)? The queue is the **c
 | Heavy ML runtime | **PyTorch**, torchvision, transformers | 2 | commented out |
 | 3D garment generation | **Replicate** (hosted) | 1–2 | planned |
 | Body model | **SMPL-X** | 2 | planned |
-| Outfit scoring | rules → Polyvore GNN → custom model | 1 → 2 → 3 | `MockScorer` only |
+| Outfit scoring | rules → Polyvore GNN → custom model | 1 → 2 → 3 | rule-based scorer (phase 1) built; `MockScorer` for tests |
 
 The phase plan (`architecture.md` §"three phases") is: **Phase 1** — managed APIs and light libraries so the product works at launch; **Phase 2** — open-source models run on our hardware, replacing paid calls where quality allows; **Phase 3** — our own trained models. The ports/adapters layering is what makes each swap a one-adapter change.
 

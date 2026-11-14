@@ -303,7 +303,7 @@ ANTHROPIC_API_KEY=…
 REPLICATE_API_TOKEN=…
 FIM_ADAPTER=in_process               # in_process | http (http has no adapter yet)
 CLASSIFIER_ADAPTER=claude            # mock | claude | fashionclip | custom
-SCORER_ADAPTER=rule
+SCORER_ADAPTER=rule                  # rule | mock (polyvore, custom: no adapter yet, stop startup)
 ```
 
 Queue **names** are not configuration: they are fixed by the contract.

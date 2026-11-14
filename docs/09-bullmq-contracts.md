@@ -12,7 +12,7 @@ covers the first integration step: the Python contract boundary for
 Contract version **1.2.0** is pinned. The worker consumes the `outfit` queue and has been run
 against the platform API, Postgres and Redis locally (see "Verified locally" below).
 `outfit:recommend` is the only job type with a handler; the scorer behind it is still the FIM
-mock (`modelVersion` is `fim-mock-0.1.0`). Parsing, result building and validation exist for
+the rule-based scorer (`modelVersion` is `fim-rules-1.0.0`). Parsing, result building and validation exist for
 all seven AI job types, so adding a handler is a registry-sized change.
 
 Pending handlers (their queues are not consumed, so jobs wait instead of receiving mock output):
@@ -185,7 +185,7 @@ the backend distinguishes the envelope's domain status from BullMQ's queue state
 
 1. Real adapters and handlers for the pending job types, using `ObjectStorePort` for assets and
    deleting body photos (`photosDeleted: true`).
-2. Replace the mock scorer behind `outfit:recommend`.
+2. ~~Replace the mock scorer behind `outfit:recommend`~~ (done, BL-106).
 3. Platform side (not changed here): `QueueEventsListener` listens to `garment`, `body`, `avatar` and
    `outfit`, so results from the `catalog` queue would not be persisted.
 

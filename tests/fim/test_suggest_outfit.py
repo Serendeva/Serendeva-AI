@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from fim.adapters.mock.mock_scorer import MockScorer
+from fim.ports.outbound.outfit_scorer import OutfitScore
 from fim.schemas.outfit import OutfitSuggestRequest
 from fim.usecases.suggest_outfit import SuggestOutfitUseCase
 from shared.exceptions import EmptyWardrobeError, OutfitScoringError
@@ -33,8 +34,8 @@ async def test_the_best_scores_come_first() -> None:
     class FavoursBottomTwo:
         model_version = "test"
 
-        async def score(self, item_ids: list[str]) -> float:
-            return 0.9 if "b2" in item_ids else 0.1
+        async def score(self, garments, context) -> OutfitScore:  # noqa: ANN001
+            return OutfitScore(0.9 if any(g.id == "b2" for g in garments) else 0.1)
 
     wardrobe = many("t", "TOP", 3) + many("b", "BOTTOM", 3)
     response = await SuggestOutfitUseCase(FavoursBottomTwo()).execute(request(wardrobe, max_results=3))
@@ -61,8 +62,35 @@ async def test_a_scorer_failure_becomes_a_scoring_error() -> None:
     class Broken:
         model_version = "test"
 
-        async def score(self, item_ids: list[str]) -> float:
+        async def score(self, garments, context) -> OutfitScore:  # noqa: ANN001
             raise RuntimeError("boom")
 
     with pytest.raises(OutfitScoringError):
         await SuggestOutfitUseCase(Broken()).execute(request([garment("t", "TOP"), garment("b", "BOTTOM")]))
+
+
+async def test_the_request_context_reaches_the_scorer() -> None:
+    seen = []
+
+    class Spy:
+        model_version = "test"
+
+        async def score(self, garments, context) -> OutfitScore:  # noqa: ANN001
+            seen.append(context)
+            return OutfitScore(0.5)
+
+    wardrobe = [garment("t", "TOP"), garment("b", "BOTTOM")]
+    await SuggestOutfitUseCase(Spy()).execute(request(wardrobe, occasion="WORK"))
+    assert seen[0].occasion == "WORK"
+
+
+async def test_the_returned_set_is_varied_not_one_look_with_small_changes() -> None:
+    class PrefersTopZero:
+        model_version = "test"
+
+        async def score(self, garments, context) -> OutfitScore:  # noqa: ANN001
+            return OutfitScore(0.9 if garments[0].id == "t0" else 0.8)
+
+    wardrobe = many("t", "TOP", 3) + many("b", "BOTTOM", 3)
+    response = await SuggestOutfitUseCase(PrefersTopZero()).execute(request(wardrobe, max_results=3))
+    assert len({s.item_ids[0] for s in response.suggestions}) > 1
