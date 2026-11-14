@@ -16,7 +16,7 @@ Platform release candidate: **2026-12-11** (`serendeva-platform/PROGRESS.md`).
 | Contract & queue plumbing: schema vendoring, generated models, registry, parse/build, dispatcher + retry protocol, BullMQ consumer, health | **Done**; verified locally against the real API, Postgres and Redis for one job type |
 | Handlers | **1 of 7 exists** (`outfit:recommend`), and it ranks with the **rule-based scorer** (`fim-rules-1.0.0`) and explains each outfit from the factors that scored it |
 | Real models / providers (Claude Vision, MediaPipe, mesh, try-on, background removal) | **None built**; the adapter folders are empty |
-| Storage | R2 adapter written and unit-tested; **never run against a real bucket**; not wired into the app |
+| Storage | R2 adapter written, unit-tested and **run once against a real staging bucket** (2026-11-14); not wired into the app |
 | Quality gates (CI, lint, types, structured logs) | **Not built** |
 
 Rough share of the planned worker functionality that is production-real: foundation and contract about 90%; handlers 1 of 7 by count (and that one is rule-based, not yet tuned on real wardrobes); intelligence about 5%. In effort terms, the infrastructure that is done is the smaller half: all the CV, 3D and ML work remains. The user-visible effect today: daily outfit suggestions run end to end, slot-aware, ranked by colour, occasion, weather, season, preferences and repetition, each with a short explanation; every wardrobe upload and avatar request waits in its queue because no handler consumes it.
@@ -71,7 +71,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 
 - [x] `ObjectStorePort` + `R2ObjectStore` with prefix guard (`users/ vendors/ tmp/`) and `..` rejection — unit tested
 - [x] `get_object_store()` wiring in `worker/dependencies/object_store.py`; fails at wiring time naming the empty `R2_*` setting (unit tested; no handler uses it yet)
-- [ ] `R2ObjectStore` run against a real bucket with the worker-scoped token
+- [x] `R2ObjectStore` run against a real bucket (BL-093, 2026-11-14; a bucket-scoped token, not yet a separate worker-only one; see changelog)
 - [ ] Body-photo deletion + `photosDeleted` attestation (with `avatar:generate`)
 
 ## 5. Intelligence
@@ -128,6 +128,7 @@ Open decisions for the owner are collected in `AGENTS/HANDLER_GUIDE.md` §5 (bac
 
 ## 10. Changelog
 
+- 2026-11-14 — G2 / BL-093: `R2ObjectStore` run against a real Cloudflare R2 staging bucket (`serendeva-staging`) with an Object Read & Write token scoped to that bucket. New `tests/worker/test_r2_real.py` (skipped unless `R2_REAL_TEST=1`, so the default run is unchanged: 213 passed, 7 skipped). **Verified (7 of 7 passed):** put then get, a rewrite replaces the object (re-run safe), delete then get is `ImageDownloadError`, deleting a missing key does not raise, keys outside `users/`, `vendors/`, `tmp/` (and `..` paths) are refused before any request without echoing the key, and the token is denied (`AccessDenied`) on another bucket in the same account. **Not verified:** the prefix limit is enforced by this adapter only, because R2 tokens scope per bucket, not per prefix; the token is the one the platform also uses, not a separate worker-only token; no signed-callback or full job run against the bucket; no CI.
 - 2026-11-14 — `LICENSE` added: proprietary, all rights reserved (chosen by the owner for both repos, platform BL-043). The repo had no licence file. No legal review of the wording; no code changed.
 - 2026-11-14 — Docs: the `inputKey` R2 pointer is closed as not needed. The platform now enforces a 90 KB snapshot budget when it builds the `outfit:recommend` payload (BL-049), so the worker never receives a pointer. `PROGRESS.md` §5 and §7 and `AGENTS/CONTRACTS_AND_EVENTS.md` updated. Docs only; no code or tests changed.
 - 2026-11-14 — `outfit:recommend` BL-107 (branch `feature/SEV-0-outfit-reasoning`). `reasoning` is now the rule-based scorer's own reasons (at most three sentences, strongest factor first, for example the dress level for the occasion, a layer for cold or rain), so it states what moved the score (SRS NFR-28). The text is built from fixed phrases: no garment ids, colours or measurements. A scorer with nothing decisive to say (or the mock) still gets `A N-piece look built from your wardrobe.`; `modelVersion` was already the scorer's own since BL-106. New FIM tests cover the reasoning end to end. **Verified:** contract check and 213 tests on Python 3.12 (container); a mutation that ignores the reasons failed two tests. **Not verified:** wording with real users; no CI; integration rig not run.
