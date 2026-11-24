@@ -49,6 +49,25 @@ Run only a part: `python -m pytest tests/worker/test_dispatcher.py -q`.
 
 Green means the code behaves as specified **with fakes**. It does not mean: Redis delivers to this worker, `bullmq` 3.4.6 honours the platform's job options, R2 accepts our credential, or the platform accepts our results. Those are §4.
 
+### 2.2 Checking the object store (G1/G2)
+
+`scripts/verify_object_store.py` runs the worker's own adapter against whatever store the `R2_*` settings
+name: upload and compare, rewrite, delete then missing, never-written object, refused prefixes. Everything
+lives under a fresh `tmp/storage-check/<id>/` prefix and is deleted at the end, even after a failure. It
+prints no credentials, hosts or keys. Exit code 0 = pass, 1 = a check failed, 2 = not configured.
+
+```bash
+# the local S3 stand-in from the root docker-compose.yml (needs Docker running)
+R2_ENDPOINT_URL=http://localhost:9090 R2_ACCESS_KEY_ID=local-dev R2_SECRET_ACCESS_KEY=local-dev-secret \
+  R2_BUCKET_NAME=serendeva-dev python scripts/verify_object_store.py
+
+# real R2: the worker's own token in .env (git-ignored; never paste it anywhere else)
+python scripts/verify_object_store.py
+```
+
+The pytest version for real R2 (`tests/worker/test_r2_real.py`, `R2_REAL_TEST=1`) also checks that the token
+cannot reach another bucket.
+
 ---
 
 ## 3. Writing Tests
@@ -58,7 +77,7 @@ Green means the code behaves as specified **with fakes**. It does not mean: Redi
 - **No sleeps.** Inject time: `JobDispatcher(..., clock=lambda: fixed)`. Wait on conditions if you must wait.
 - Fakes implement the port (`class FakeStore: async def get_bytes(...)`); do not patch internals.
 - For every handler, cover: success; every coded failure; retryable failure *before* the last attempt (raises); retryable failure *on* the last attempt (returns coded `FAILED`); malformed message; contract major mismatch.
-- Fixtures: `tests/contracts/fixtures/*.json` are synthetic and shaped like the platform's real snapshot builder. If the platform's builder changes, update the fixture from the platform's actual output, not from imagination.
+- Fixtures: every job type has a job, a success and a coded failure; `tests/contracts/fixtures/README.md` says which are producer-shaped and which are contract-only. They are synthetic and shaped like the platform's real snapshot builder. If the platform's builder changes, update the fixture from the platform's actual output, not from imagination.
 - Never include real user data, credentials or photos in a fixture.
 
 ---

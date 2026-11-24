@@ -7,7 +7,8 @@ The worker is NOT a client-facing API. Every request from the apps goes to the
 core backend (serendeva-platform), which enqueues BullMQ jobs; this service
 consumes them and writes results back over the queue (SYSTEM_ARCHITECTURE.md
 §2.2). The only HTTP surface here is the health probes Droplet B's healthcheck
-uses (OPERATIONS_AND_RELIABILITY.md §1). The direct use-case routes are a
+uses (OPERATIONS_AND_RELIABILITY.md §2) and a read-only welcome page at `/` that
+shows people the worker is up (routes/home.py). The direct use-case routes are a
 local-development aid and stay off unless DEBUG_ROUTES_ENABLED=true.
 
 Run locally with:
@@ -22,7 +23,7 @@ from fastapi import FastAPI
 from worker.config import settings
 from shared.logger import setup_logger
 from worker.dependencies.queue import get_queue_consumer
-from worker.routes import health
+from worker.routes import health, home
 
 logger = setup_logger(__name__)
 
@@ -52,6 +53,7 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.DEBUG_ROUTES_ENABLED else None,
 )
 
+app.include_router(home.router)
 app.include_router(health.router)
 
 if settings.DEBUG_ROUTES_ENABLED:

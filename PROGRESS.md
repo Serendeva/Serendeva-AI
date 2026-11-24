@@ -2,7 +2,7 @@
 
 > Living tracker. **Read before starting; update when you finish.** Tick a box only when the work is done **and verified** (say how in the changelog). `AGENTS/` describes the intended design; this file says where reality is. How to build each remaining handler: `AGENTS/HANDLER_GUIDE.md`.
 
-**Last updated:** 2026-11-14 · Contract pinned: **1.2.0** (platform `develop` @ `801d219`) · Target runtime: **Python 3.12** · Branch with the current work: `feature/SEV-0-platform-contract-alignment` (local, not pushed; working tree clean at last check)
+**Last updated:** 2026-11-24 · Contract pinned: **1.2.0** (platform `develop` @ `801d219`) · Target runtime: **Python 3.12** · Branch with the current work: `feature/SEV-0-worker-groundwork` (local, not pushed)
 
 Platform release candidate: **2026-12-11** (`serendeva-platform/PROGRESS.md`).
 
@@ -16,8 +16,8 @@ Platform release candidate: **2026-12-11** (`serendeva-platform/PROGRESS.md`).
 | Contract & queue plumbing: schema vendoring, generated models, registry, parse/build, dispatcher + retry protocol, BullMQ consumer, health | **Done**; verified locally against the real API, Postgres and Redis for one job type |
 | Handlers | **1 of 7 exists** (`outfit:recommend`), and it ranks with the **rule-based scorer** (`fim-rules-1.0.0`) and explains each outfit from the factors that scored it |
 | Real models / providers (Claude Vision, MediaPipe, mesh, try-on, background removal) | **None built**; the adapter folders are empty |
-| Storage | R2 adapter written, unit-tested and **run once against a real staging bucket** (2026-11-14); not wired into the app |
-| Quality gates (CI, lint, types, structured logs) | **Not built** |
+| Storage | R2 adapter written, unit-tested and **run once against a real staging bucket** (2026-11-14); repeatable check `scripts/verify_object_store.py` (2026-11-18); no registered handler uses it yet |
+| Quality gates (CI, lint, types, structured logs) | CI workflow **added, not yet run on GitHub** (2026-11-18); lint, types and structured logs not built |
 
 Rough share of the planned worker functionality that is production-real: foundation and contract about 90%; handlers 1 of 7 by count (and that one is rule-based, not yet tuned on real wardrobes); intelligence about 5%. In effort terms, the infrastructure that is done is the smaller half: all the CV, 3D and ML work remains. The user-visible effect today: daily outfit suggestions run end to end, slot-aware, ranked by colour, occasion, weather, season, preferences and repetition, each with a short explanation; every wardrobe upload and avatar request waits in its queue because no handler consumes it.
 
@@ -33,7 +33,7 @@ Rough share of the planned worker functionality that is production-real: foundat
 - [x] `.env.example` rewritten for the queue architecture
 - [x] Client-facing UI removed; production surface is health only; debug routes behind `DEBUG_ROUTES_ENABLED`
 - [x] `AGENTS/` documentation set, `CLAUDE.md`, `AGENTS.md`, `PROGRESS.md`
-- [ ] CI pipeline (tests on 3.12, contract `--check`, image build)
+- [ ] CI pipeline (tests on 3.12, contract `--check`, image build): `.github/workflows/ci.yml` added 2026-11-18; tick after its first green run on GitHub
 - [ ] Lint / type-check configuration (`ruff`, `mypy`)
 - [ ] Structured (JSON) logging with `traceId` on every job line
 - [ ] Remove or finish the pre-contract scaffolding (see §8)
@@ -51,6 +51,8 @@ Rough share of the planned worker functionality that is production-real: foundat
 - [ ] Signed callback exercised against a running API
 - [ ] Retry / backoff exercised on real Redis with a failing handler
 - [ ] `CONTRACT_VERSION_MISMATCH` exercised end-to-end
+- [x] Job, success and coded-failure fixtures for all 7 job types, producer-shaped or marked contract-only (`tests/contracts/fixtures/README.md`), validated by `test_fixture_catalog.py`
+- [ ] Generated model for `catalog:process` `vendorHints` accepts the partial or empty hints the schema allows (strict xfail test documents the gap; fix in the generator)
 - [x] Oversized-payload pointer (`inputKey`): not needed. The platform keeps `outfit:recommend` payloads under 100 KB itself (platform PR for BL-049, 2026-11-14), so the worker never sees a pointer (§7)
 
 ## 3. Handlers
@@ -72,6 +74,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 - [x] `ObjectStorePort` + `R2ObjectStore` with prefix guard (`users/ vendors/ tmp/`) and `..` rejection — unit tested
 - [x] `get_object_store()` wiring in `worker/dependencies/object_store.py`; fails at wiring time naming the empty `R2_*` setting (unit tested; no handler uses it yet)
 - [x] `R2ObjectStore` run against a real bucket (BL-093, 2026-11-14; with its own worker token, see changelog)
+- [x] Repeatable end-to-end check of any configured store: `scripts/verify_object_store.py` (unit tested against the real adapter on a fake S3 client; **6/6 against the local S3 stand-in, 2026-11-24**; not yet run against real R2)
 - [ ] Body-photo deletion + `photosDeleted` attestation (with `avatar:generate`)
 
 ## 5. Intelligence
@@ -81,7 +84,9 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 - [x] Rule-based scorer (`fim/adapters/rule_based/`, BL-106): colour harmony, occasion formality, style coherence, weather, season, preferred styles, disliked colours, repetition, under-worn and favourite; diversity in `usecases/outfit_selection.py`; selected by `SCORER_ADAPTER` (default `rule`)
 - [x] Real `reasoning` text built from the scorer's reasons (BL-107; the generic sentence remains only for a scorer with nothing decisive to say, such as the mock)
 - [ ] Claude Vision classifier adapter
-- [x] Typed ports for `garment:process`: `BackgroundRemoverPort`, `GarmentClassifierPort` (adapters still to build)
+- [x] Typed ports for `garment:process`: `BackgroundRemoverPort`, `GarmentClassifierPort`, `GarmentImagingPort` (adapters still to build)
+- [x] Typed ports for the body, avatar and 3D jobs: `BodyMeasurementEstimatorPort`, `BodyMeshBuilderPort`, `TryOnRendererPort`, `Garment3dGeneratorPort` (no adapters; a mesh-thumbnail renderer port is not defined until rendering is decided)
+- [x] Model-weights policy written (`AGENTS/TECH_STACK.md` §3.2); manifest empty until the first local model
 - [ ] Background removal adapter (provider decision)
 - [ ] MediaPipe landmark adapter
 - [ ] Body mesh builder (Phase 1 design decision)
@@ -92,10 +97,13 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 
 | Check | Result |
 |---|---|
-| Contract check + 108 unit tests on Python 3.12 (container) | passing; re-run 2026-11-01 |
+| Contract check + unit tests on Python 3.12 | passing 2026-11-24 in Linux (worker image + `datamodel-code-generator`, Python 3.12.16): contract `--check` OK, 283 passed, 7 skipped, 1 xfailed |
 | `outfit:recommend` end to end: API → Redis/BullMQ → worker → API → Socket.io → REST | verified locally 2026-11-01 |
 | Job queued while the worker is stopped stays `QUEUED`, completes after restart | verified locally 2026-11-01 |
-| Not verified | Real R2; signed callback against the API; retries on real Redis; non-outfit job types; production compose on Droplet B; any behaviour of the platform's staging environment |
+| Real R2 staging bucket (adapter) | verified 2026-11-14 with the worker's own token (`test_r2_real.py`) |
+| Worker image build + start (`Dockerfile.worker`) | verified 2026-11-24: builds, answers `GET /` and `GET /health/` |
+| Storage check against the local S3 stand-in (adobe/s3mock 5.2.3) | verified 2026-11-24: 6/6, bucket empty afterwards |
+| Not verified | Storage check against real R2; CI on GitHub; signed callback against the API; retries on real Redis; non-outfit job types; production compose on Droplet B; any behaviour of the platform's staging environment |
 
 ## 7. Known Cross-Repo Gaps (platform side — not changed here)
 
@@ -109,7 +117,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 
 Found by reading the code on 2026-11-01; the resolutions are in `AGENTS/HANDLER_GUIDE.md` §4.
 
-- Pre-contract ports return URLs or untyped dicts (`body_fitter`, `clothing_classifier`, `garment_mesh_generator`, `size_estimator`).
+- Pre-contract ports return URLs or untyped dicts (`body_fitter`, `body_landmark_detector`, `clothing_classifier`, `garment_mesh_generator`, `size_estimator`). Since 2026-11-18 they are marked `LEGACY` and each names its typed successor; they stay only for the debug use cases and go when those are deleted.
 - `usecases/scan_body.py` and `detect_clothing.py` fetch empty bytes (`TODO`); only the debug routes use them.
 - The rule weights (`fim/adapters/rule_based/rule_scorer.py`) are a first guess, not tuned on real wardrobes. Age-based wear recency is not used (the request has no "today"; wear counts and `recentOutfits` stand in).
 - `fim/usecases/suggest_outfit.py`: candidates are slot-aware and `maxResults` is honoured (BL-105); scoring is still the mock's constant.
@@ -118,16 +126,19 @@ Found by reading the code on 2026-11-01; the resolutions are in `AGENTS/HANDLER_
 
 ## 9. Next Up (in order)
 
-1. Shared groundwork G1–G5 (`HANDLER_GUIDE.md` §2): **done** for object-store wiring (G1), `garment:process` ports (G3), `run_blocking` helper (G4) and the platform-shaped `garment:process` fixtures (G5); still open: real-bucket check (G2, needs the worker-scoped token), CI (G6), ports for the other jobs.
+1. Shared groundwork G1–G7 (`HANDLER_GUIDE.md` §2): code done on `feature/SEV-0-worker-groundwork` (storage check, typed ports, fixtures, CI workflow, weights policy). Done 2026-11-24: Docker image build and start, storage check 6/6 against local S3. Still to run: the storage check against real R2 (needs the worker token in a local `.env`) and CI's first run on GitHub.
 2. `garment:process` (blocks every wardrobe upload). Decide the background-removal provider first.
 3. Rule-based outfit scorer and the wider recommender port.
-4. CI (G6), so the above stops depending on someone remembering the container command.
+4. CI (G6): merge the workflow and watch its first run.
 5. `avatar:generate`, then `avatar:render-try-on`. Both need owner decisions (mesh approach; try-on provider and budget).
 
 Open decisions for the owner are collected in `AGENTS/HANDLER_GUIDE.md` §5 (background-removal provider, Phase 1 mesh approach, scale source for photo avatars, try-on provider and per-job budget).
 
 ## 10. Changelog
 
+- 2026-11-24 — Storage check run against the local S3 stand-in (adobe/s3mock 5.2.3 on `localhost:9090`, bucket `serendeva-dev`): **6/6 passed**, bucket empty afterwards. First run found two problems. (1) Every upload failed: botocore sends `Expect: 100-continue`, s3mock (Tomcat) answers `HTTP/1.1 100` without a reason phrase, and botocore 1.35.99 only accepts `HTTP/1.1 100 Continue` (`_is_100_continue_status`), so it drops the connection. This would also have broken every worker upload in the local compose stack. Fix: `R2ObjectStore.from_settings` turns the expect header off for plain `http://` endpoints only; real R2 over https is unchanged (tests check both). Note: the "failed" uploads had still landed in the bucket, which is why the check records a key before uploading it. (2) `storage_check._describe` crashed on errors whose `response` is `None` (botocore connection errors) instead of reporting a failed check: fixed, with a test. Then, with `datamodel-code-generator` added to the worker image: contract `--check` OK and 283 passed, 7 skipped, 1 xfailed.
+- 2026-11-24 — Welcome page at `GET /` (owner request; same branch). `worker/routes/home.py` serves the owner's page from `feature/fastapi-skeleton` (`worker/static/index.html`, removed in `d834fde`) with a status strip: name, version, environment, job listener on (queues) / down / off, uptime. Values are HTML-escaped; `Cache-Control: no-store`; no settings values, credentials, job or user data; the Google Fonts preconnect links dropped so the page loads nothing from other sites. Not in the OpenAPI schema; `/health/` stays the probe. Rule in `AGENT_GUIDELINES.md` §2.1 and the table in `OPERATIONS_AND_RELIABILITY.md` §2 updated. **Verified:** 10 new tests pass; full suite inside the worker image (Python 3.12.16, Linux): 279 passed, 7 skipped, 1 xfailed, plus 1 failure that is only the missing dev tool `datamodel-code-generator` in the runtime image (contract files unchanged); rebuilt image answers `GET /` 200 with the status strip and `GET /health/` 200. Also: the Docker image build and container start are now verified (a corrupted local `python:3.12-slim` layer was re-pulled first).
+- 2026-11-18 — Worker groundwork (branch `feature/SEV-0-worker-groundwork`, from `develop` @ `3e6fe60`). **G1/G2:** `scripts/verify_object_store.py` + `worker/utils/storage_check.py` run upload-and-compare, rewrite, delete-then-missing, never-written object and refused prefixes against whatever store the `R2_*` settings name, under a fresh `tmp/storage-check/<id>/` prefix that is always cleaned up; prints no credentials, hosts or keys; exit 0/1/2. **G3:** typed ports `BodyMeasurementEstimatorPort`, `BodyMeshBuilderPort`, `TryOnRendererPort`, `Garment3dGeneratorPort` (shapes taken from the contract; no landmark format and no thumbnail renderer invented); the five pre-contract ports marked `LEGACY`; new `ReferenceObjectNotFoundError` mapped to `REFERENCE_OBJECT_NOT_FOUND`, so every contract error code now has a domain exception (test enforces it). **G4:** `run_blocking` reviewed, unchanged; new test that the event loop keeps running during blocking work. **G5:** job/success/failure fixtures for `avatar:generate` (photo and measurements flows), `avatar:render-try-on` and `body:measure` shaped from the platform producers, and contract-only ones for `garment:generate-3d` and `catalog:process`; provenance in the fixtures README. The two outfit result fixtures said `entityId: "DAILY"`, but the dispatcher sends `null` for outfit jobs: corrected. Found: the generated `VendorHints` model requires fields the schema makes optional, so a `catalog:process` job with `vendorHints: {}` (the schema default) cannot be parsed; documented by a strict xfail test, not fixed (generator change; no producer yet). **G6:** `.github/workflows/ci.yml`: Python 3.12 tests, contract `--check`, worker image build and a `/health/` smoke test; no secrets; drafts and `develop` pushes skipped. **G7:** model-weights policy in `TECH_STACK.md` §3.2; `weights/` and `models/` excluded from the Docker build context. No dependency added. **Verified:** contract check and the suite on Python 3.12.7 (local venv from the pinned requirements): 270 passed, 7 skipped (real-R2, opt-in), 1 xfailed (develop baseline: 213 passed); the new dispatcher-mapping and event-loop tests were seen failing against a broken version; the worker started with `QUEUE_CONSUMER_ENABLED=false` and no reachable Redis and answered `GET /health/` (the CI smoke-test assumption). **Not verified:** Docker image build (Docker not running), the storage check against local S3 or real R2 (no Docker, no `.env`), the CI workflow on GitHub, the container command of `TESTING_AND_VERIFICATION.md` §2.
 - 2026-11-14 — The worker now has **its own R2 token** (`serendeva-staging-worker`, Object Read & Write, scoped to the `serendeva-staging` bucket), separate from the platform's `serendeva-staging-api`, so either key can be revoked without touching the other. The real-bucket check (`tests/worker/test_r2_real.py`) was re-run with the worker key: 7 of 7 passed. The key is only in the local gitignored `.env`. **Limit:** R2 tokens scope per bucket, not per prefix, so the `users/`, `vendors/`, `tmp/` limit is still enforced by `R2ObjectStore` alone; for a real per-prefix boundary the worker would need its own bucket. For production make the same two tokens (and consider a TTL) for the production bucket. No code changed.
 - 2026-11-14 — G2 / BL-093: `R2ObjectStore` run against a real Cloudflare R2 staging bucket (`serendeva-staging`) with an Object Read & Write token scoped to that bucket. New `tests/worker/test_r2_real.py` (skipped unless `R2_REAL_TEST=1`, so the default run is unchanged: 213 passed, 7 skipped). **Verified (7 of 7 passed):** put then get, a rewrite replaces the object (re-run safe), delete then get is `ImageDownloadError`, deleting a missing key does not raise, keys outside `users/`, `vendors/`, `tmp/` (and `..` paths) are refused before any request without echoing the key, and the token is denied (`AccessDenied`) on another bucket in the same account. **Not verified:** the prefix limit is enforced by this adapter only, because R2 tokens scope per bucket, not per prefix; the token is the one the platform also uses, not a separate worker-only token; no signed-callback or full job run against the bucket; no CI.
 - 2026-11-14 — `LICENSE` added: proprietary, all rights reserved (chosen by the owner for both repos, platform BL-043). The repo had no licence file. No legal review of the wording; no code changed.

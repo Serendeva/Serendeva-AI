@@ -20,6 +20,8 @@ venv
 htmlcov
 
 # Not needed at runtime
+weights
+models
 tests
 docs
 *.md

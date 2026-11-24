@@ -85,6 +85,11 @@ class BodyFittingError(SerendevaException):
     pass
 
 
+class ReferenceObjectNotFoundError(SerendevaException):
+    """Raised when the scale reference (A4 paper, credit card) is not visible in a body photo."""
+    pass
+
+
 # ── QR parsing errors ─────────────────────────────────────────────────────────
 
 class InvalidQRDataError(SerendevaException):

@@ -8,6 +8,7 @@
 
 ```
 serendeva-ai/
+├── .github/workflows/       CI: tests on 3.12, contract check, image build
 ├── AGENTS/                  Agent & contributor documentation (this folder)
 ├── CLAUDE.md, AGENTS.md     Entry points for coding agents (point to AGENTS/)
 ├── PROGRESS.md              Living tracker — read first, update always
@@ -17,7 +18,7 @@ serendeva-ai/
 ├── shared/                  Foundation used by worker/ and fim/
 ├── worker/                  Worker service: queue consumer + pipelines + health (port 8000)
 ├── fim/                     Fashion Intelligence Model service (port 8001, optional)
-├── scripts/                 Developer scripts (contract generator)
+├── scripts/                 Developer scripts (contract generator, object-store check)
 ├── tests/                   Mirrors the source tree
 ├── Dockerfile.worker  Dockerfile.fim
 ├── docker-compose.yml       Dev: Redis + worker (+ fim profile)

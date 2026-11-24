@@ -1,0 +1,33 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_catalog_001",
+  "type": "catalog:process",
+  "status": "COMPLETED",
+  "entityId": "catalog_item_demo",
+  "result": {
+    "processedImageKey": "vendors/vendor_demo/catalog/catalog_item_demo/processed.png",
+    "thumbnailKey": "vendors/vendor_demo/catalog/catalog_item_demo/thumb.webp",
+    "classification": {
+      "category": "TOP",
+      "style": "SMART_CASUAL",
+      "primaryColor": "#FFFFFF",
+      "secondaryColor": null,
+      "colorPalette": [
+        "#FFFFFF"
+      ],
+      "fabric": "linen",
+      "tags": [
+        "linen",
+        "long-sleeve"
+      ],
+      "confidence": 0.88
+    },
+    "detectedMeasurements": null,
+    "asset3d": null,
+    "extra": {}
+  },
+  "error": null,
+  "startedAt": "2026-11-18T09:00:01.000Z",
+  "finishedAt": "2026-11-18T09:00:09.000Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}

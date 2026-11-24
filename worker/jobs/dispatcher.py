@@ -30,6 +30,7 @@ from shared.exceptions import (
     ImageDownloadError,
     JobFailedError,
     LandmarkDetectionError,
+    ReferenceObjectNotFoundError,
     SerendevaException,
 )
 from shared.logger import setup_logger
@@ -46,6 +47,7 @@ _CODE_BY_EXCEPTION: tuple[tuple[type[SerendevaException], str, str], ...] = (
     (ClassificationFailedError, "CLASSIFICATION_LOW_CONFIDENCE", "The garment could not be classified"),
     (LandmarkDetectionError, "LANDMARKS_NOT_FOUND", "No body landmarks were found"),
     (BodyFittingError, "MESH_GENERATION_FAILED", "The body mesh could not be fitted"),
+    (ReferenceObjectNotFoundError, "REFERENCE_OBJECT_NOT_FOUND", "The scale reference was not found in the photo"),
 )
 
 

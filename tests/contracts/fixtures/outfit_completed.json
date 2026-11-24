@@ -3,7 +3,7 @@
   "jobId": "job_demo_outfit_001",
   "type": "outfit:recommend",
   "status": "COMPLETED",
-  "entityId": "DAILY",
+  "entityId": null,
   "result": {
     "outfits": [
       {

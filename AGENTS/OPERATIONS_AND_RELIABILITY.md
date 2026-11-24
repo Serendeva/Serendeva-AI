@@ -23,6 +23,7 @@
 |---|---|---|
 | `GET /health/` | **Liveness** — the process is up and the event loop is responsive | 200 `{status: "ok", ...}` |
 | `GET /health/ready` | **Readiness** — the consumer is running and connected | 200 when consuming; **503** when `QUEUE_CONSUMER_ENABLED` is on but the consumer is not running |
+| `GET /` | **Welcome page, for people** — name, version, environment, job listener on (with its queues) / down / off, uptime | 200 HTML, `Cache-Control: no-store`; not for probes (always 200 while the process is up) |
 
 Why two: a container whose HTTP server answers but whose BullMQ workers died is *alive and useless*. Docker's `HEALTHCHECK` and any load/uptime probe should use `/health/ready`-aware logic for "can this host take work"; `/health/` for "restart if this fails".
 

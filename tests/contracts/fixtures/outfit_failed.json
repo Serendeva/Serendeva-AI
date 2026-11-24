@@ -3,7 +3,7 @@
   "jobId": "job_demo_outfit_001",
   "type": "outfit:recommend",
   "status": "FAILED",
-  "entityId": "DAILY",
+  "entityId": null,
   "result": null,
   "error": {
     "code": "CONTRACT_VERSION_MISMATCH",
