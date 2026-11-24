@@ -111,6 +111,21 @@ async def test_provider_errors_are_reported_by_type_and_code_without_the_message
     assert all("users/u1" not in r.detail and "secret" not in r.detail for r in results)
 
 
+async def test_a_dropped_connection_is_reported_as_a_failed_check_not_a_crash() -> None:
+    # Seen against a local S3 stand-in: botocore raises ConnectionClosedError, whose `response` is None.
+    from botocore.exceptions import ConnectionClosedError
+
+    class Dropping(FakeS3):
+        def put_object(self, **kwargs) -> None:  # noqa: ANN003
+            raise ConnectionClosedError(endpoint_url="http://localhost:9090/bucket/key")
+
+    results = await run_storage_check(R2ObjectStore(Dropping(), "bucket"))
+    round_trip = next(r for r in results if r.name == "upload, download and compare")
+    assert not round_trip.passed and "ConnectionClosedError" in round_trip.detail
+    assert "localhost" not in round_trip.detail  # the endpoint is never echoed
+    assert results[-1].name == "clean up test objects"
+
+
 async def test_every_rejected_key_is_actually_outside_the_worker_scope() -> None:
     store = R2ObjectStore(FakeS3(), "bucket")
     for key in REJECTED_KEYS:

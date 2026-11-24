@@ -19,6 +19,18 @@ def _check_key(key: str) -> None:
         raise ValueError("Object key is outside the worker's allowed prefixes")
 
 
+def _skip_expect_continue(client: Any) -> None:
+    """Send uploads without ``Expect: 100-continue`` (local plain-HTTP S3 stand-ins only).
+
+    The local stand-in (adobe/s3mock, Tomcat) answers the expect check with ``HTTP/1.1 100`` and no
+    reason phrase; botocore only accepts ``HTTP/1.1 100 Continue``, misreads the reply and drops the
+    connection, so every upload fails. Real R2 (https) is left exactly as it is.
+    """
+    from botocore.handlers import add_expect_header
+
+    client.meta.events.unregister("before-call.s3", add_expect_header)
+
+
 class R2ObjectStore:
     def __init__(self, client: Any, bucket: str) -> None:
         self._client = client
@@ -31,6 +43,8 @@ class R2ObjectStore:
 
         client = boto3.client("s3", endpoint_url=endpoint_url, aws_access_key_id=access_key_id,
                               aws_secret_access_key=secret_access_key, region_name=region)
+        if endpoint_url.startswith("http://"):
+            _skip_expect_continue(client)
         return cls(client, bucket)
 
     async def get_bytes(self, key: str) -> bytes:

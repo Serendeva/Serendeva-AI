@@ -39,7 +39,9 @@ class _CheckFailed(Exception):
 
 def _describe(error: BaseException) -> str:
     """Error type plus a provider error code if there is one: never the message (it can hold keys)."""
-    code = getattr(error, "response", {}).get("Error", {}).get("Code") if hasattr(error, "response") else None
+    # botocore's connection errors carry ``response = None``; only a ClientError has a dict here.
+    response = getattr(error, "response", None)
+    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
     return f"{type(error).__name__}{f' ({code})' if code else ''}"
 
 

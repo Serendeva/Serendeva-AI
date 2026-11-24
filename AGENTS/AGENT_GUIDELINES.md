@@ -44,7 +44,7 @@ Older documents in `docs/` and `architecture.md` are design history (why the rep
 ### 2.1 Architecture Rules
 
 - **ALWAYS** keep `PROGRESS.md` current — read it before starting; tick a box only when the work is done **and verified**; add a dated changelog line.
-- **NEVER** expose a client-facing HTTP API. The only routes that exist in production are `GET /health/` and `GET /health/ready`. Direct use-case routes exist only behind `DEBUG_ROUTES_ENABLED=true` and must never be enabled in production.
+- **NEVER** expose a client-facing HTTP API. The only routes that exist in production are `GET /health/`, `GET /health/ready` and the read-only welcome page `GET /` (`worker/routes/home.py`: name, version, environment, job-listener state, uptime; never settings values, credentials, job or user data, and nothing loaded from other sites). Direct use-case routes exist only behind `DEBUG_ROUTES_ENABLED=true` and must never be enabled in production.
 - **NEVER** connect to PostgreSQL or any database. The worker holds no database credentials. Everything a job needs is in its payload or in R2 (`CONTRACTS_AND_EVENTS.md` §3.1 on the platform side).
 - **NEVER** invent a queue name, job type, error code, R2 key path or envelope field. Every cross-boundary name comes from the platform registry and the pinned schema artifact in `shared/contracts/`. If one is missing, it is added to the platform first (see `REPOSITORY_MANAGEMENT.md` §6).
 - **NEVER** hand-write a payload or result type that the contract already defines. Use the generated models in `shared/contracts/generated.py`. **NEVER** edit that file by hand — regenerate it (`python scripts/generate_contract_models.py`).
