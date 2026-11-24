@@ -1,0 +1,16 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_body_001",
+  "type": "body:measure",
+  "status": "FAILED",
+  "entityId": null,
+  "result": null,
+  "error": {
+    "code": "REFERENCE_OBJECT_NOT_FOUND",
+    "message": "The scale reference was not found in the photo",
+    "retryable": false
+  },
+  "startedAt": "2026-11-18T09:00:01.000Z",
+  "finishedAt": "2026-11-18T09:00:02.000Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}

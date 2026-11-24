@@ -1,0 +1,18 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_avatar_001",
+  "type": "avatar:generate",
+  "status": "COMPLETED",
+  "entityId": "avatar_demo",
+  "result": {
+    "meshKey": "users/user_demo/avatar/avatar_demo/model.glb",
+    "thumbnailKey": "users/user_demo/avatar/avatar_demo/thumb.webp",
+    "polyCount": 12000,
+    "fileSizeBytes": 1848000,
+    "photosDeleted": true
+  },
+  "error": null,
+  "startedAt": "2026-11-18T09:00:01.000Z",
+  "finishedAt": "2026-11-18T09:00:09.000Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}

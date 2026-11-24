@@ -1,0 +1,18 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_avatar_002",
+  "traceId": "trace_demo_avatar_002",
+  "userId": "user_demo",
+  "enqueuedAt": "2026-11-18T09:00:00.000Z",
+  "data": {
+    "avatarId": "avatar_demo",
+    "measurements": {
+      "heightCm": 175.5,
+      "chestCm": 96.2,
+      "waistCm": 82.1,
+      "hipsCm": 98.0
+    },
+    "skinTone": null,
+    "bodyPhotoKeys": null
+  }
+}

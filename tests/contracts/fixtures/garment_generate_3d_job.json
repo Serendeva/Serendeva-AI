@@ -1,0 +1,15 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_garment3d_001",
+  "traceId": "trace_demo_garment3d_001",
+  "userId": "user_demo",
+  "enqueuedAt": "2026-11-18T09:00:00.000Z",
+  "data": {
+    "garmentId": "garment_demo_top",
+    "processedImageKey": "users/user_demo/garments/garment_demo_top/processed.png",
+    "measurements": {
+      "lengthCm": 74.0,
+      "widthCm": 54.5
+    }
+  }
+}

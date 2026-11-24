@@ -1,0 +1,16 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_avatar_001",
+  "traceId": "trace_demo_avatar_001",
+  "userId": "user_demo",
+  "enqueuedAt": "2026-11-18T09:00:00.000Z",
+  "data": {
+    "avatarId": "avatar_demo",
+    "measurements": {},
+    "skinTone": "#8D5524",
+    "bodyPhotoKeys": [
+      "tmp/body-photos/user_demo/job_demo_avatar_001/front.jpg",
+      "tmp/body-photos/user_demo/job_demo_avatar_001/side.jpg"
+    ]
+  }
+}

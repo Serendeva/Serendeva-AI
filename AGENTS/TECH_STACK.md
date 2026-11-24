@@ -55,7 +55,56 @@ The phase plan (`architecture.md` §"three phases") is: **Phase 1** — managed 
 3. Confirm it installs on **Python 3.12 / linux x86_64** inside `python:3.12-slim` (some need extra system libraries — add them to the Dockerfile's apt line, not to the host).
 4. State image-size and RAM impact in the PR.
 5. Wrap it in a port + adapter; the use case never imports it.
-6. Never download model weights at request time. Fetch at build/startup into the image or a mounted cache (`weights/` is git-ignored).
+6. Never download model weights at request time. Follow §3.2.
+
+### 3.2 Model weights and hosted models (policy)
+
+This is the authoritative policy for every model the worker uses (G7). **No local model is chosen yet**: the
+manifest below stays empty until the first one is, together with its adapter (open owner decisions:
+background-removal provider, avatar mesh method; `HANDLER_GUIDE.md` §5). It describes rules, not a loader:
+each adapter loads its own model.
+
+**Two kinds of model, handled differently:**
+
+| | Hosted provider (Claude, Replicate) | Local model (ONNX, MediaPipe `.task`, SMPL-X `.npz`, …) |
+|---|---|---|
+| What is pinned | the provider's model id or version string, in a setting; the SDK version in `requirements*.txt` | the weights file: version, source URL and SHA-256, in the manifest below |
+| Where it lives | at the provider | inside the image (default) or on a read-only mount, under `MODEL_WEIGHTS_DIR` |
+| Credentials | an env var held only by the worker (`SECURITY.md`) | none |
+| Does data leave the droplet? | yes: only through the adapter, the minimum (a cut-out, never ids or keys) | no |
+| Reported to the platform as | `modelVersion` = the provider's model id | `modelVersion` = `<model>@<version>` |
+| Missing at startup | the handler is not registered, or startup fails with `ConfigurationError` naming the setting | startup fails: the job is never taken |
+
+**Rules for local weights:**
+
+1. **Source.** Only an official release artifact: a GitHub release asset, or a Hugging Face file pinned to a commit
+   revision. Never `latest`, a branch name or a mirror nobody controls.
+2. **Pin.** The PR that adds the adapter adds a manifest row: model, version or revision, exact URL, file name,
+   size, SHA-256 and licence.
+3. **Integrity.** Download during `docker build` and check the SHA-256 in the same `RUN` step (`sha256sum -c`), so a
+   changed or truncated file fails the build. At startup the adapter checks that the file is present before its
+   handler is registered.
+4. **Location.** `${MODEL_WEIGHTS_DIR}/<model>/<version>/<file>`, default `/opt/serendeva/weights`, owned by root,
+   read-only, readable by the unprivileged runtime user (uid 10001). `MODEL_WEIGHTS_DIR` is added to the settings
+   with the first local model, not before.
+5. **Provisioning.** Weights are on disk before the consumer takes a job. A model is loaded once, when its handler
+   is wired in `dependencies/`, and reused; never per job, never per request. The running worker downloads
+   nothing, so a cold start never depends on a third party being up.
+6. **Mount instead of bake** only when a file is too large for the image or its licence forbids redistribution in
+   an image. The mount uses the same path, read-only, provisioned by the deploy runbook
+   (`OPERATIONS_AND_RELIABILITY.md` §8), and the SHA-256 is checked at startup instead of at build.
+7. **Licence first.** Read the licence before the manifest row exists. SMPL-X, for example, is licensed for
+   non-commercial use unless a commercial licence is obtained: an owner decision before it reaches production.
+8. **Local development.** `weights/` at the repo root is git-ignored and excluded from the Docker build context;
+   point `MODEL_WEIGHTS_DIR` at it. Weights are never committed.
+9. **Updating.** A new version is a new directory, a new manifest row and a new `modelVersion`. Never overwrite a
+   file in place: results must stay traceable to the exact weights that produced them.
+
+**Manifest of local weights** (empty: no local model is in use)
+
+| Model | Version / revision | Source URL | File | Size | SHA-256 | Licence | Adapter |
+|---|---|---|---|---|---|---|---|
+| none yet | | | | | | | |
 
 ---
 

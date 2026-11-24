@@ -1,0 +1,16 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_avatar_001",
+  "type": "avatar:generate",
+  "status": "FAILED",
+  "entityId": "avatar_demo",
+  "result": null,
+  "error": {
+    "code": "LANDMARKS_NOT_FOUND",
+    "message": "No body landmarks were found",
+    "retryable": false
+  },
+  "startedAt": "2026-11-18T09:00:01.000Z",
+  "finishedAt": "2026-11-18T09:00:02.000Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}

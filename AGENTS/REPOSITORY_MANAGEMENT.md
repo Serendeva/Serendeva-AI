@@ -155,20 +155,23 @@ Until then a worker on the old major answers `CONTRACT_VERSION_MISMATCH`, which 
 
 ---
 
-## 8. CI/CD (to build)
+## 8. CI/CD
 
-Planned pipeline, mirroring the platform:
+`.github/workflows/ci.yml` (added 2026-11-18; first run happens on the first PR after it merges):
 
-| Stage | Command |
-|---|---|
-| Install | `python:3.12` + `requirements.txt` + `requirements-dev.txt` |
-| Contract drift | `python scripts/generate_contract_models.py --check` |
-| Lint/format/types | `ruff`, `black --check`, `mypy` (when configured) |
-| Tests | `python -m pytest -q` |
-| Image build | `docker build -f Dockerfile.worker .` (and a smoke `HEALTHCHECK`) |
-| Deploy (manual approval) | Droplet B compose pull/up, then smoke job |
+| Stage | Command | Status |
+|---|---|---|
+| Install | `python:3.12` + `requirements.txt` + `requirements-dev.txt` | in CI |
+| Contract drift | `python scripts/generate_contract_models.py --check` | in CI |
+| Lint/format/types | `ruff`, `black --check`, `mypy` | not configured yet |
+| Tests | `python -m pytest -q` (the opt-in real-R2 test stays skipped: CI has no secrets) | in CI |
+| Image build | `docker build -f Dockerfile.worker .`, then start it with `QUEUE_CONSUMER_ENABLED=false` and wait for `GET /health/` | in CI |
+| Deploy (manual approval) | Droplet B compose pull/up, then smoke job | not built |
 
-Until CI exists the author runs these locally and lists them under **Verified** in the PR.
+To save free-plan minutes (shared with the platform), draft PRs run nothing and a push to `develop` runs
+nothing; `main` pushes and manual runs (`workflow_dispatch`) do. CI never needs credentials or model
+providers. Until a PR shows CI green, the author still runs the checks locally and lists them under
+**Verified**.
 
 ---
 
