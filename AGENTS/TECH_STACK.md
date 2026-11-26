@@ -34,7 +34,7 @@ Why BullMQ and not something Python-native (Celery/RQ/Arq)? The queue is the **c
 
 | Capability | Library / model | Phase | Status |
 |---|---|---|---|
-| Clothing classification | **Claude Vision** (`anthropic` `0.40.0`) | 1 | adapter planned |
+| Clothing classification | **FashionCLIP 2.0**, local ONNX (`onnxruntime` `1.31.1`, `tokenizers` `0.23.3`); owner decision 2026-11-26: no paid API | 1 | adapter built, not wired yet |
 | Body landmarks | **MediaPipe** `0.10.18` | 1 | adapter planned |
 | Image ops | **OpenCV (headless)** `4.10.0.84`, **Pillow** `11.0.0` | 1 | planned |
 | Mesh / `.glb` | **Open3D** `0.18.0` | 1 | planned |
@@ -59,9 +59,9 @@ The phase plan (`architecture.md` §"three phases") is: **Phase 1** — managed 
 
 ### 3.2 Model weights and hosted models (policy)
 
-This is the authoritative policy for every model the worker uses (G7). **No local model is chosen yet**: the
-manifest below stays empty until the first one is, together with its adapter (open owner decisions:
-background-removal provider, avatar mesh method; `HANDLER_GUIDE.md` §5). It describes rules, not a loader:
+This is the authoritative policy for every model the worker uses (G7). The first local model is FashionCLIP
+(garment classifier, 2026-11-26); every other model is still open (background-removal provider, avatar mesh
+method; `HANDLER_GUIDE.md` §5). It describes rules, not a loader:
 each adapter loads its own model.
 
 **Two kinds of model, handled differently:**
@@ -100,11 +100,18 @@ each adapter loads its own model.
 9. **Updating.** A new version is a new directory, a new manifest row and a new `modelVersion`. Never overwrite a
    file in place: results must stay traceable to the exact weights that produced them.
 
-**Manifest of local weights** (empty: no local model is in use)
+**Manifest of local weights** (the same values live in code: `worker/adapters/fashion_clip/weights.py`)
 
 | Model | Version / revision | Source URL | File | Size | SHA-256 | Licence | Adapter |
 |---|---|---|---|---|---|---|---|
-| none yet | | | | | | | |
+| FashionCLIP 2.0 | `7e3ba62` (`7e3ba62ce16b379a1ab479346b66f192e76f51b7`) | `https://huggingface.co/patrickjohncyh/fashion-clip/resolve/<revision>/onnx/model.onnx` | `model.onnx` | 605,804,513 B | `dc4c724479e49d1da9598969125353113a341bd4fd5a1dbc7d528d3f1545bba9` (Hugging Face's own) | MIT (`THIRD_PARTY_NOTICES.md`) | `worker/adapters/fashion_clip/` |
+| FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/tokenizer.json` | `tokenizer.json` | 2,224,119 B | `f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd` | MIT | same |
+| FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/preprocessor_config.json` | `preprocessor_config.json` | 468 B | `5df7e578c37e907a431daf47fd592fc49fa50d23ed4c41285a0a34a58a9d2e06` | MIT | same |
+
+FashionCLIP is **mounted, not baked** (rule 6): at 606 MB it would more than double the image. `scripts/fetch_model_weights.py`
+downloads it (resumable, SHA-256 checked before the file is moved into place); the adapter checks every SHA-256 again
+when it loads (about 1 s). `ORT_DISABLE_TELEMETRY=1` is set in the image and by the adapter: onnxruntime's usage
+telemetry never starts.
 
 ---
 

@@ -38,3 +38,7 @@ boto3==1.35.86                 # S3-compatible client for Cloudflare R2 (worker 
 Pillow==11.0.0                 # decode cut-outs, WebP thumbnails
 scikit-learn==1.6.0            # K-Means for dominant garment colours (pulls in scipy, ~100 MB installed)
 numpy==2.5.4                   # pixel arrays; imported directly by the imaging adapter
+
+# ── Local garment classifier (FashionCLIP 2.0, ONNX; weights mounted, see TECH_STACK.md §3.2) ──
+onnxruntime==1.31.1            # runs the ONNX model on CPU (background removal will use it too)
+tokenizers==0.23.3             # turns the label sentences into CLIP tokens (no transformers/torch needed)

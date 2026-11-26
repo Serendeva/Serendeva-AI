@@ -47,6 +47,10 @@ class Settings(BaseAppSettings):
     FIM_ADAPTER: str = "in_process"
     FIM_SERVICE_URL: str = "http://localhost:8001"
 
+    # Local model files (TECH_STACK.md §3.2): ${MODEL_WEIGHTS_DIR}/<model>/<version>/<file>. In containers a
+    # read-only mount; on a Mac point it at the repo's git-ignored weights/ folder.
+    MODEL_WEIGHTS_DIR: str = "/opt/serendeva/weights"
+
     # Adapter selection — change this to switch AI phases
     CLASSIFIER_ADAPTER: str = "claude"   # mock | claude | fashionclip | custom
 

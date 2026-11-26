@@ -18,7 +18,7 @@ serendeva-ai/
 ├── shared/                  Foundation used by worker/ and fim/
 ├── worker/                  Worker service: queue consumer + pipelines + health (port 8000)
 ├── fim/                     Fashion Intelligence Model service (port 8001, optional)
-├── scripts/                 Developer scripts (contract generator, object-store check)
+├── scripts/                 Developer scripts (contract generator, object-store check, model download, classifier evaluation)
 ├── tests/                   Mirrors the source tree
 ├── Dockerfile.worker  Dockerfile.fim
 ├── docker-compose.yml       Dev: Redis + worker (+ fim profile)
