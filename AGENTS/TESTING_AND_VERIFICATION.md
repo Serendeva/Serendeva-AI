@@ -68,6 +68,15 @@ python scripts/verify_object_store.py
 The pytest version for real R2 (`tests/worker/test_r2_real.py`, `R2_REAL_TEST=1`) also checks that the token
 cannot reach another bucket.
 
+**Two buckets (platform repo `docs/decisions/worker-bucket.md`).** The platform repo's local rig (`pnpm rig:up` there) runs a
+local S3 server with real per-bucket policies, so the same test file proves the credential split without any Cloudflare
+account: set `R2_ASSETS_BUCKET_NAME`, `R2_ASSETS_ACCESS_KEY_ID`, `R2_ASSETS_SECRET_ACCESS_KEY` as well, and the tests check
+that the write credential cannot write the assets bucket, that the read-only one can read it but cannot write, delete or
+touch the worker's bucket, and (with `R2_SEED_ACCESS_KEY_ID` / `R2_SEED_SECRET_ACCESS_KEY`, a credential that can write
+the assets bucket) that a `users/` file is read through the read-only credential while a result is written to the
+worker's own bucket and never to the assets bucket. Take the values from `docker/rig/rig.env` in the platform repo, and
+set `R2_ENDPOINT_URL=http://127.0.0.1:9000`. Cross-bucket behaviour on real Cloudflare R2 is not verified.
+
 ---
 
 ## 3. Writing Tests

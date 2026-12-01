@@ -22,6 +22,13 @@ class Settings(BaseAppSettings):
     R2_ACCESS_KEY_ID: str = ""
     R2_SECRET_ACCESS_KEY: str = ""
     R2_BUCKET_NAME: str = "serendeva-assets"
+    # Optional second bucket, READ ONLY (platform repo: docs/decisions/worker-bucket.md). When set,
+    # R2_BUCKET_NAME is the worker's OWN bucket: every write and delete goes there, and user files
+    # (users/, vendors/) are read from this assets bucket with its own read-only credential. Leave unset
+    # to keep one bucket.
+    R2_ASSETS_BUCKET_NAME: str = ""
+    R2_ASSETS_ACCESS_KEY_ID: str = ""
+    R2_ASSETS_SECRET_ACCESS_KEY: str = ""
 
     # Claude API (Phase 1)
     ANTHROPIC_API_KEY: str = ""
