@@ -52,6 +52,7 @@
 - A **dedicated** R2 API token for the worker, restricted to the platform's bucket, with object read/write/delete limited to `users/*`, `vendors/*`, `tmp/*`.
 - It cannot list or touch `public/*` or any other prefix; it cannot administer the bucket.
 - It is **not** the API's credential. The API's credential and the worker's must be separate so either can be rotated alone.
+- **R2 cannot scope a token to a folder**, only to whole buckets, so the prefix limit above is enforced by `R2ObjectStore` (§4.2), not by R2. The platform's decision `docs/decisions/worker-bucket.md` makes it real with **two buckets and two worker tokens**: the worker's own bucket (`R2_BUCKET_NAME`, read and write) and the platform's assets bucket (`R2_ASSETS_BUCKET_NAME`, **read only**, its own credential, different from the first). With both configured the worker never writes to the assets bucket: every write and delete goes to its own bucket and the platform copies the results across after checking they belong to the job. `R2ObjectStore` reads `users/` and `vendors/` keys from the assets bucket and `tmp/` keys (body photos, staged by the platform) from its own. Settings that name the same bucket or the same access key for both are refused at start-up. **What stays open:** the read-only token can still read the whole assets bucket.
 
 ### 4.2 Defence in depth in code
 
