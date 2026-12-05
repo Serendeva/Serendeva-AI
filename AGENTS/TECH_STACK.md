@@ -34,7 +34,7 @@ Why BullMQ and not something Python-native (Celery/RQ/Arq)? The queue is the **c
 
 | Capability | Library / model | Phase | Status |
 |---|---|---|---|
-| Clothing classification | **Claude Vision**, Haiku 5.5 (`anthropic`; the `0.40.0` pin is old, choose a version when the adapter is built) | 1 | adapter planned |
+| Clothing classification | **FashionCLIP 2.0, local** (ONNX export, `onnxruntime`; owner decision 2026-11-26, no paid API). Built on branch `feature/SEV-0-garment-process-pipeline`, not merged | 1 | adapter built on that branch; background remover missing, handler not registered |
 | Body landmarks | **MediaPipe** `0.10.18` | 1 | adapter planned |
 | Image ops | **OpenCV (headless)** `4.10.0.84`, **Pillow** `11.0.0` | 1 | planned |
 | Mesh / `.glb` | **trimesh** (numpy only), a procedural mannequin; Open3D rejected (400 MB, and `0.18.0` has no Python 3.12 wheel) | 1 | planned, decided 2026-12-05 |
