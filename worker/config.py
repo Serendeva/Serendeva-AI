@@ -30,10 +30,8 @@ class Settings(BaseAppSettings):
     R2_ASSETS_ACCESS_KEY_ID: str = ""
     R2_ASSETS_SECRET_ACCESS_KEY: str = ""
 
-    # Claude API (Phase 1)
+    # Hosted providers: reserved, nothing calls them. The owner chose local models and no paid API (PROGRESS.md).
     ANTHROPIC_API_KEY: str = ""
-
-    # Replicate API (Phase 1 — IDM-VTON)
     REPLICATE_API_TOKEN: str = ""
 
     R2_REGION: str = "auto"

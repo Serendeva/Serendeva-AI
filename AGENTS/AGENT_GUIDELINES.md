@@ -303,11 +303,15 @@ R2_ASSETS_ACCESS_KEY_ID=…            # read-only, and different from R2_ACCESS
 R2_ASSETS_SECRET_ACCESS_KEY=…
 
 # Providers and adapter selection
-ANTHROPIC_API_KEY=…
-REPLICATE_API_TOKEN=…
+ANTHROPIC_API_KEY=…                  # reserved, nothing calls it (no paid API)
+REPLICATE_API_TOKEN=…                # reserved, nothing calls it (no paid API)
 FIM_ADAPTER=in_process               # in_process | http (http has no adapter yet)
-CLASSIFIER_ADAPTER=claude            # mock | claude | fashionclip | custom
+CLASSIFIER_ADAPTER=fashionclip       # local; the only adapter that exists; not read until garment:process is registered
 SCORER_ADAPTER=rule                  # rule | mock (polyvore, custom: no adapter yet, stop startup)
+
+# Local model files (TECH_STACK.md §3.2)
+MODEL_WEIGHTS_DIR=/opt/serendeva/weights   # <dir>/<model>/<version>/<file>; read-only mount in containers
+MODEL_WEIGHTS_SOURCE=                # Docker Compose only: host folder or volume mounted there (default: named volume)
 ```
 
 Queue **names** are not configuration: they are fixed by the contract.

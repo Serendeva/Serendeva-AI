@@ -5,6 +5,7 @@
 #
 # Start:            docker compose up --build
 # With FIM service: docker compose --profile fim up --build
+# Local models:     docker compose run --rm --build weights     (once; see "weights" below and README.md)
 #
 # To exercise the real queue contract against a locally running serendeva-platform, point both repos at
 # the same Redis (this stack publishes it on localhost:6379) and the same QUEUE_PREFIX.
@@ -26,6 +27,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.worker
+    image: serendeva-ai-worker:dev
     restart: unless-stopped
     env_file:
       - path: .env
@@ -36,11 +38,41 @@ services:
       FIM_SERVICE_URL: http://fim:8001
       # Direct use-case routes + /docs for poking at the worker locally; always off in production.
       DEBUG_ROUTES_ENABLED: 'true'
+      # Where the local models are read from (the mount below). Fixed here so a native-Python value in .env
+      # (MODEL_WEIGHTS_DIR=weights) cannot point the container at a folder that does not exist.
+      MODEL_WEIGHTS_DIR: /opt/serendeva/weights
     ports:
       - '8000:8000'
+    volumes:
+      # Read-only: the worker never downloads or changes model files (TECH_STACK.md §3.2). The default is the
+      # named volume the `weights` service fills; MODEL_WEIGHTS_SOURCE=./weights shares the folder that
+      # native Python uses instead. The worker starts without the files; only a model that needs them does not.
+      - ${MODEL_WEIGHTS_SOURCE:-model_weights}:/opt/serendeva/weights:ro
     depends_on:
       redis:
         condition: service_healthy
+
+  # One-shot downloader for the local models (FashionCLIP, 606 MB): not part of `docker compose up`, because
+  # nothing needs the files until the garment handler is registered and the download is large.
+  #   docker compose run --rm --build weights
+  # Safe to repeat: a file that is already there and matches its pinned SHA-256 is kept, an interrupted
+  # download resumes, and a file that does not match is deleted and reported. Runs as root so the files
+  # are root-owned and the worker (uid 10001) can only read them; it has no ports and no secrets.
+  weights:
+    profiles: ['weights']
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: serendeva-ai-worker:dev
+    user: '0:0'
+    restart: 'no'
+    command: ['python', 'scripts/fetch_model_weights.py']
+    environment:
+      MODEL_WEIGHTS_DIR: /opt/serendeva/weights
+    healthcheck:
+      disable: true # the image's HTTP healthcheck belongs to the worker
+    volumes:
+      - ${MODEL_WEIGHTS_SOURCE:-model_weights}:/opt/serendeva/weights
 
   fim:
     profiles: ['fim']
@@ -54,6 +86,9 @@ services:
     ports:
       - '8001:8001'
 
-# Persistent NAMED volume -- never anonymous (it silently drops data on recreate).
+# Persistent NAMED volumes -- never anonymous (it silently drops data on recreate).
 volumes:
   redis_data:
+  # The fixed name keeps the volume the same whatever the clone folder is called (so docs can name it).
+  model_weights:
+    name: serendeva-ai-model-weights
