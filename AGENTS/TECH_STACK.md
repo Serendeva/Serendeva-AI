@@ -34,13 +34,13 @@ Why BullMQ and not something Python-native (Celery/RQ/Arq)? The queue is the **c
 
 | Capability | Library / model | Phase | Status |
 |---|---|---|---|
-| Clothing classification | **Claude Vision** (`anthropic` `0.40.0`) | 1 | adapter planned |
+| Clothing classification | **FashionCLIP 2.0, local** (ONNX export, `onnxruntime`; owner decision 2026-11-26, no paid API). Built on branch `feature/SEV-0-garment-process-pipeline`, not merged | 1 | adapter built on that branch; background remover missing, handler not registered |
 | Body landmarks | **MediaPipe** `0.10.18` | 1 | adapter planned |
 | Image ops | **OpenCV (headless)** `4.10.0.84`, **Pillow** `11.0.0` | 1 | planned |
-| Mesh / `.glb` | **Open3D** `0.18.0` | 1 | planned |
+| Mesh / `.glb` | **trimesh** (numpy only), a procedural mannequin; Open3D rejected (400 MB, and `0.18.0` has no Python 3.12 wheel) | 1 | planned, decided 2026-12-05 |
 | Colour extraction | **scikit-learn** `1.6.0` (K-Means), **webcolors** | 1 | planned |
 | Clothing embeddings | **FashionCLIP** (Marqo) | 2 | planned |
-| Background removal | **SAM** or hosted segmentation | 2 | planned |
+| Background removal | **U²-Netp** (ONNX) run with `onnxruntime`, local, no `rembg`; **SAM** later | 1 (SAM: 2) | planned, decided 2026-12-05 |
 | Heavy ML runtime | **PyTorch**, torchvision, transformers | 2 | commented out |
 | 3D garment generation | **Replicate** (hosted) | 1–2 | planned |
 | Body model | **SMPL-X** | 2 | planned |
