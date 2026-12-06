@@ -23,6 +23,9 @@ RUN pip install -r requirements.txt \
 
 COPY shared ./shared
 COPY worker ./worker
+# Only the fetch script, so a one-shot container can download the local model weights into the mounted folder
+# (`docker compose run --rm weights`). The worker itself never downloads anything (TECH_STACK.md §3.2).
+COPY scripts/fetch_model_weights.py ./scripts/fetch_model_weights.py
 # The worker may call the FIM in-process (FIM_ADAPTER=in_process), so the package ships in this image.
 COPY fim ./fim
 

@@ -22,6 +22,10 @@ services:
       R2_BUCKET_NAME: ${R2_BUCKET_NAME:?}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       REPLICATE_API_TOKEN: ${REPLICATE_API_TOKEN:-}
+    volumes:
+      # Local model files (TECH_STACK.md §3.2), read-only. Fill the host folder once, before the first deploy that
+      # needs a model:  MODEL_WEIGHTS_DIR=/opt/serendeva/weights python scripts/fetch_model_weights.py
+      - /opt/serendeva/weights:/opt/serendeva/weights:ro
     # No published ports: Droplet B takes no inbound app traffic (SECURITY.md §6.2). The worker only
     # makes outbound connections (Upstash, R2, the API callback); its healthcheck runs inside the container.
     deploy:
