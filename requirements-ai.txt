@@ -1,0 +1,31 @@
+# ================================================================
+# requirements-ai.txt — heavy AI dependencies
+# Install AFTER requirements.txt:
+#   pip install -r requirements-ai.txt
+#
+# Install per phase — don't install everything at once.
+# Each section is labelled with when you need it.
+# ================================================================
+ 
+# ── Phase 1 — Claude API (install now when building claude adapter) ──
+anthropic==0.40.0              # Claude Vision API client
+ 
+# ── Phase 1 — Body Scan (install when building mediapipe adapter) ────
+mediapipe==0.10.18             # pose landmark detection
+opencv-python-headless==4.10.0.84  # image processing
+                                    # headless = no GUI, safe for servers
+Pillow==11.0.0                 # image open / save / convert
+open3d==0.18.0                 # 3D mesh manipulation + .glb export
+ 
+# ── Phase 1 — Colour Utils (install when building colour_utils) ──────
+scikit-learn==1.6.0            # K-Means for dominant colour extraction
+webcolors==24.11.1             # hex code → colour name mapping
+ 
+# ── Phase 2 — FashionCLIP (install when ready for Phase 2) ──────────
+# torch==2.5.1                 # PyTorch — 800MB, install last
+# torchvision==0.20.1
+# transformers==4.47.1         # HuggingFace model hub
+# marqo                        # FashionCLIP wrapper by Marqo
+ 
+# ── Phase 2 — Background Removal (install when building SAM adapter) ─
+# segment-anything==1.0        # Meta SAM — requires torch above

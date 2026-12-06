@@ -1,0 +1,34 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_outfit_001",
+  "type": "outfit:recommend",
+  "status": "COMPLETED",
+  "entityId": null,
+  "result": {
+    "outfits": [
+      {
+        "matchScore": 75,
+        "occasion": null,
+        "source": "WARDROBE",
+        "items": [
+          {
+            "garmentId": "garment_demo_top",
+            "catalogItemId": null,
+            "category": "TOP"
+          },
+          {
+            "garmentId": "garment_demo_bottom",
+            "catalogItemId": null,
+            "category": "BOTTOM"
+          }
+        ],
+        "reasoning": "Mock integration example pairing a white top with navy trousers; not a model assessment."
+      }
+    ],
+    "modelVersion": "mock-contract-fixture-v1"
+  },
+  "error": null,
+  "startedAt": "2026-10-27T09:00:01Z",
+  "finishedAt": "2026-10-27T09:00:02Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}

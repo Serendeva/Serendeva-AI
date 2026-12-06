@@ -1,0 +1,18 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_garment3d_001",
+  "type": "garment:generate-3d",
+  "status": "COMPLETED",
+  "entityId": "garment_demo_top",
+  "result": {
+    "meshKey": "users/user_demo/garments/garment_demo_top/model.glb",
+    "textureKey": "users/user_demo/garments/garment_demo_top/texture.jpg",
+    "thumbnailKey": "users/user_demo/garments/garment_demo_top/model-thumb.webp",
+    "polyCount": 12000,
+    "fileSizeBytes": 1848000
+  },
+  "error": null,
+  "startedAt": "2026-11-18T09:00:01.000Z",
+  "finishedAt": "2026-11-18T09:00:09.000Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}

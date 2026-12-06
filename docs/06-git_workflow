@@ -1,0 +1,165 @@
+# Git Workflow
+
+Simplified Git Flow. Three branch types, one rule: never commit directly
+to `main` or `develop`.
+
+---
+
+## The branch hierarchy
+
+```
+main        ← production only. tagged releases. most stable.
+  ↓
+develop     ← integration branch. always working. your default base.
+  ↓
+feature/*   ← one branch per feature. cut from develop, merged back to develop.
+```
+
+`main` only receives merges from `develop` when the team is ready to
+actually release or demo a stable version. Day-to-day work never touches
+`main` directly.
+
+---
+
+## The one rule
+
+> Every feature branch is created FROM `develop`, and merged BACK INTO
+> `develop`. Never branch from `main` once `develop` has moved ahead of it.
+
+Early in a project, `main` and `develop` may be identical (same commit),
+so branching from either produces the same result. Once `develop` starts
+accumulating merged features, always branch from `develop` — branching
+from `main` at that point would mean missing all prior work.
+
+---
+
+## The standard flow for a new feature
+
+```bash
+# 1. make sure you're up to date
+git checkout develop
+git pull
+
+# 2. create your feature branch
+git checkout -b feature/ports-outbound
+
+# 3. work, committing as you go
+git add .
+git commit -m "feat: add abstract ports for clothing classifier"
+
+# 4. when the feature is done, merge back into develop
+git checkout develop
+git merge feature/ports-outbound
+git push origin develop
+
+# 5. delete the feature branch — it has served its purpose
+git branch -d feature/ports-outbound
+git push origin --delete feature/ports-outbound
+```
+
+---
+
+## Branch naming convention
+
+```
+feature/<short-description>
+
+Examples:
+  feature/fastapi-skeleton
+  feature/ports-outbound
+  feature/clothing-usecase
+  feature/claude-adapter
+```
+
+Keep it short, lowercase, hyphen-separated. No ticket numbers needed for
+a small team unless you adopt a task tracker later.
+
+---
+
+## Commit message convention
+
+Following Conventional Commits, prefix every commit:
+
+```
+feat:      new feature or capability
+fix:       bug fix
+docs:      documentation only changes
+refactor:  code change that neither fixes a bug nor adds a feature
+test:      adding or updating tests
+chore:     tooling, dependencies, config — no source code change
+```
+
+Examples:
+
+```
+feat: add abstract ports for clothing classifier and image storage
+docs: add foundation layer deep-dive documentation
+fix: correct formality_score validation range in outfit schema
+chore: add requirements-ai.txt for phase 2 dependencies
+```
+
+---
+
+## What NOT to do
+
+```
+❌ git checkout main && git commit ...          never commit directly to main
+❌ git checkout develop && git commit ...        never commit directly to develop
+❌ git checkout -b feature/x  (from main, once develop has diverged)
+❌ force-pushing to develop or main
+```
+
+If you're unsure whether you're on the right branch before committing,
+check first:
+
+```bash
+git branch --show-current
+```
+
+---
+
+## Recovering from a mistake — branched from the wrong base
+
+If you accidentally created a feature branch from `main` after `develop`
+had already moved ahead:
+
+```bash
+git checkout develop
+git pull
+
+git checkout feature/your-branch
+git rebase develop
+```
+
+This replays your feature branch's commits on top of the current
+`develop`, so you don't lose any missing work.
+
+---
+
+## Current project state (as of this document)
+
+```
+main      → f5d2985  "first commit"
+develop   → merged with feature/fastapi-skeleton
+              (logger.py, config.py, exceptions.py, ARCHITECTURE.md,
+               docs/03-foundation-layer.md, docs/06-git-workflow.md)
+```
+
+Since then, the project was restructured from a flat `app/` layout
+into a two-service modular monolith (`worker/` + `fim/` + `shared/`)
+after aligning with the backend team's system architecture — see
+`ARCHITECTURE.md` and `docs/08-worker-fim-restructure.md` for the
+full reasoning. This restructure should land as its own feature
+branch:
+
+```bash
+git checkout develop
+git checkout -b feature/worker-fim-restructure
+```
+
+Next feature branch after that should be created from `develop`:
+
+```bash
+git checkout develop
+git checkout -b feature/ports-outbound
+```

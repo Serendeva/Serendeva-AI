@@ -1,0 +1,21 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_tryon_001",
+  "type": "avatar:render-try-on",
+  "status": "COMPLETED",
+  "entityId": "outfit_demo",
+  "result": {
+    "avatarId": "avatar_demo",
+    "outfitId": "outfit_demo",
+    "previewKey": "users/user_demo/outfits/outfit_demo/try-on/job_demo_tryon_001/preview.webp",
+    "sceneKey": null,
+    "thumbnailKey": "users/user_demo/outfits/outfit_demo/try-on/job_demo_tryon_001/thumb.webp",
+    "modelVersion": "contract-fixture-not-a-model",
+    "fileSizeBytes": 182000,
+    "durationMs": 8400
+  },
+  "error": null,
+  "startedAt": "2026-11-18T09:00:01.000Z",
+  "finishedAt": "2026-11-18T09:00:09.000Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}

@@ -1,0 +1,16 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_garment_001",
+  "type": "garment:process",
+  "status": "FAILED",
+  "entityId": "garment_demo_top",
+  "result": null,
+  "error": {
+    "code": "BG_REMOVAL_FAILED",
+    "message": "The garment could not be separated from its background",
+    "retryable": false
+  },
+  "startedAt": "2026-11-03T09:00:01.000Z",
+  "finishedAt": "2026-11-03T09:00:02.000Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}

@@ -1,0 +1,36 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_tryon_001",
+  "traceId": "trace_demo_tryon_001",
+  "userId": "user_demo",
+  "enqueuedAt": "2026-11-18T09:00:00.000Z",
+  "data": {
+    "avatarId": "avatar_demo",
+    "avatarMeshKey": "users/user_demo/avatar/avatar_demo/model.glb",
+    "outfitId": "outfit_demo",
+    "items": [
+      {
+        "outfitItemId": "outfit_item_demo_top",
+        "garmentId": "garment_demo_top",
+        "catalogItemId": null,
+        "category": "TOP",
+        "processedImageKey": "users/user_demo/garments/garment_demo_top/processed.png",
+        "meshKey": null,
+        "textureKey": null
+      },
+      {
+        "outfitItemId": "outfit_item_demo_bottom",
+        "garmentId": "garment_demo_bottom",
+        "catalogItemId": null,
+        "category": "BOTTOM",
+        "processedImageKey": "users/user_demo/garments/garment_demo_bottom/processed.png",
+        "meshKey": null,
+        "textureKey": null
+      }
+    ],
+    "options": {
+      "output": "BOTH",
+      "pose": "FRONT_STANDING"
+    }
+  }
+}

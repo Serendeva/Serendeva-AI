@@ -1,0 +1,23 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_catalog_001",
+  "traceId": "trace_demo_catalog_001",
+  "userId": "user_vendor_demo",
+  "enqueuedAt": "2026-11-18T09:00:00.000Z",
+  "data": {
+    "catalogItemId": "catalog_item_demo",
+    "vendorId": "vendor_demo",
+    "originalImageKey": "vendors/vendor_demo/catalog/catalog_item_demo/original.jpg",
+    "options": {
+      "generate3d": false
+    },
+    "vendorHints": {
+      "category": "TOP",
+      "style": "SMART_CASUAL",
+      "primaryColor": "#FFFFFF",
+      "tags": [
+        "linen"
+      ]
+    }
+  }
+}

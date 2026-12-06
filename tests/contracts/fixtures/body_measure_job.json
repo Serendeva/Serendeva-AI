@@ -1,0 +1,13 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_body_001",
+  "traceId": "trace_demo_body_001",
+  "userId": "user_demo",
+  "enqueuedAt": "2026-11-18T09:00:00.000Z",
+  "data": {
+    "frontPhotoKey": "tmp/body-photos/user_demo/job_demo_body_001/front.jpg",
+    "sidePhotoKey": "tmp/body-photos/user_demo/job_demo_body_001/side.jpg",
+    "referenceObject": "A4_PAPER",
+    "declaredHeightCm": 175.5
+  }
+}

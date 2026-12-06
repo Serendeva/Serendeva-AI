@@ -1,0 +1,26 @@
+{
+  "contractVersion": "1.2.0",
+  "jobId": "job_demo_body_001",
+  "type": "body:measure",
+  "status": "COMPLETED",
+  "entityId": null,
+  "result": {
+    "measurements": {
+      "heightCm": 175.5,
+      "chestCm": 96.2,
+      "waistCm": 82.1,
+      "hipsCm": 98.0,
+      "shoulderWidthCm": 45.3,
+      "armLengthCm": 62.0,
+      "inseamCm": 79.5,
+      "neckCircCm": 38.0
+    },
+    "confidence": 0.83,
+    "bodyType": null,
+    "photosDeleted": true
+  },
+  "error": null,
+  "startedAt": "2026-11-18T09:00:01.000Z",
+  "finishedAt": "2026-11-18T09:00:09.000Z",
+  "workerVersion": "serendeva-ai@0.1.0"
+}
