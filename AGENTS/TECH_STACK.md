@@ -96,7 +96,10 @@ each adapter loads its own model.
 7. **Licence first.** Read the licence before the manifest row exists. SMPL-X, for example, is licensed for
    non-commercial use unless a commercial licence is obtained: an owner decision before it reaches production.
 8. **Local development.** `weights/` at the repo root is git-ignored and excluded from the Docker build context;
-   point `MODEL_WEIGHTS_DIR` at it. Weights are never committed.
+   point `MODEL_WEIGHTS_DIR` at it. Weights are never committed. With Docker, `docker compose run --rm --build weights`
+   runs `scripts/fetch_model_weights.py` in a one-shot container (as root, so the files are root-owned) into the
+   named volume `serendeva-ai-model-weights`, which the worker mounts read-only at `/opt/serendeva/weights`;
+   `MODEL_WEIGHTS_SOURCE=./weights` mounts the git-ignored folder instead (README.md).
 9. **Updating.** A new version is a new directory, a new manifest row and a new `modelVersion`. Never overwrite a
    file in place: results must stay traceable to the exact weights that produced them.
 

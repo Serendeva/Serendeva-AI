@@ -69,4 +69,30 @@ cp .env.example .env      # fill in; .env is git-ignored
 docker compose up --build
 ```
 
+### Local models (no paid API, nothing to sign up for)
+
+The garment classifier (FashionCLIP) runs inside the worker on the CPU; no photo leaves the machine. Its 606 MB of
+weights are in neither git nor the image, so fetch them once:
+
+```bash
+docker compose run --rm --build weights      # downloads into a Docker volume, checks the pinned SHA-256; repeating it only re-checks
+```
+
+- **Skip it** if you do not work on garment jobs: `docker compose up` does not need the files, and the worker starts
+  without them.
+- The worker mounts the volume **read-only** at `/opt/serendeva/weights`; the one-shot `weights` container is the only
+  thing that writes to it. Wipe it with `docker volume rm serendeva-ai-model-weights`.
+- **Share a folder with native Python** (a Mac, or a fetch you already did): `python scripts/fetch_model_weights.py`
+  fills the git-ignored `weights/` folder when `MODEL_WEIGHTS_DIR=weights` is in `.env`; then set
+  `MODEL_WEIGHTS_SOURCE=./weights` in `.env` so Compose mounts that folder instead of the volume. Fetch natively in that
+  case: the container fetch runs as root and would leave root-owned files in your folder.
+- **Check the real model** against the mounted files (the test skips itself when they are absent):
+
+  ```bash
+  docker run --rm -v "$PWD":/app -v serendeva-ai-model-weights:/opt/serendeva/weights:ro -w /app \
+    -e MODEL_WEIGHTS_DIR=/opt/serendeva/weights python:3.12-slim bash -lc '
+    pip install -q -r requirements.txt -r requirements-dev.txt &&
+    python -m pytest -q tests/worker/test_fashion_clip_real.py'
+  ```
+
 To run against the platform API, use the same Redis, database index and `QUEUE_PREFIX`, and the same `INTERNAL_SERVICE_SECRET` on both sides (`AGENTS/TESTING_AND_VERIFICATION.md` §4).
