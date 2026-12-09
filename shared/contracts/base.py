@@ -9,9 +9,8 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import TypeVar
 
 from jsonschema import Draft7Validator, FormatChecker
 from pydantic import BaseModel, ValidationError
@@ -31,9 +30,6 @@ if "date-time" not in _FORMAT_CHECKER.checkers:
     raise RuntimeError("Install requirements.txt to enable contract date-time validation")
 
 _validators: dict[str, Draft7Validator] = {}
-_Model = TypeVar("_Model", bound=BaseModel)
-
-
 class ContractValidationError(ValueError):
     """A queue message does not satisfy the pinned contract or boundary rules."""
 
@@ -73,7 +69,7 @@ def check_json(payload: object) -> None:
         raise ContractValidationError("Message must contain finite JSON values") from None
 
 
-def convert(model: type[_Model], payload: object) -> _Model:
+def convert[Model: BaseModel](model: type[Model], payload: object) -> Model:
     try:
         return model.model_validate(payload)
     except ValidationError as error:
@@ -84,4 +80,4 @@ def convert(model: type[_Model], payload: object) -> _Model:
 
 def utc_z(moment: datetime) -> str:
     """The backend's Zod ``datetime()`` accepts only UTC ``Z`` timestamps."""
-    return moment.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return moment.astimezone(UTC).isoformat().replace("+00:00", "Z")

@@ -123,7 +123,9 @@ async def test_the_rule_scorer_explains_why_a_look_was_picked_for_the_occasion_a
         garment("j", "OUTERWEAR", style="FORMAL"),
     ]
     weather = WeatherInfo(temp_c=5, condition="CLEAR", is_daytime=True)
-    response = await SuggestOutfitUseCase(RuleScorer()).execute(request(wardrobe, occasion="INTERVIEW", weather=weather))
+    response = await SuggestOutfitUseCase(RuleScorer()).execute(
+        request(wardrobe, occasion="INTERVIEW", weather=weather)
+    )
     best = response.suggestions[0]
     assert best.item_ids == ["t", "b", "j"]
     assert "interview" in best.reasoning and "layer" in best.reasoning

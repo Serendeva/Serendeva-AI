@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import copy
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -21,7 +21,7 @@ from worker.ports.outbound.garment_classifier import GarmentClassification
 
 FIXTURES = Path(__file__).parents[1] / "contracts/fixtures"
 JOB = json.loads((FIXTURES / "garment_process_job.json").read_text())
-NOW = datetime(2026, 11, 5, 10, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 5, 10, 0, tzinfo=UTC)
 FOLDER = "users/user_demo/garments/garment_demo_top"
 ORIGINAL_KEY = f"{FOLDER}/original.jpg"
 

@@ -35,7 +35,7 @@ class PlatformCallbackClient:
         self._http = http or httpx.AsyncClient(timeout=10)
         self._clock = clock
 
-    async def send(self, envelope: dict) -> int:
+    async def send(self, envelope: dict[str, object]) -> int:
         """POST a result envelope to /internal/jobs/:jobId/callback; returns the HTTP status."""
         raw = json.dumps(envelope, separators=(",", ":"), allow_nan=False).encode()
         if len(raw) > MAX_BODY_BYTES:

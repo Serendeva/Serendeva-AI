@@ -59,7 +59,7 @@ class R2ObjectStore:
     def from_settings(cls, *, endpoint_url: str, access_key_id: str, secret_access_key: str,
                       bucket: str, region: str = "auto", assets_bucket: str | None = None,
                       assets_access_key_id: str | None = None,
-                      assets_secret_access_key: str | None = None) -> "R2ObjectStore":
+                      assets_secret_access_key: str | None = None) -> R2ObjectStore:
         import boto3  # imported lazily: unit tests and the HTTP-only paths never need it
 
         def client_for(key_id: str, secret: str) -> Any:

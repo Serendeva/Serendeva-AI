@@ -1,7 +1,7 @@
 """worker/usecases/generate_garment_mesh.py — satisfies GenerateGarmentMeshPort. Phase 2."""
+from shared.logger import setup_logger
 from worker.ports.outbound.garment_mesh_generator import GarmentMeshGeneratorPort
 from worker.schemas.garment_mesh import GenerateMeshRequest, GenerateMeshResponse
-from shared.logger import setup_logger
 
 logger = setup_logger(__name__)
 

@@ -1,5 +1,6 @@
 """Inbound port for /suggest-outfit."""
 from typing import Protocol
+
 from fim.schemas.outfit import OutfitSuggestRequest, OutfitSuggestResponse
 
 
