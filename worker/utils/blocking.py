@@ -7,15 +7,11 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from typing import ParamSpec, TypeVar
-
-_P = ParamSpec("_P")
-_T = TypeVar("_T")
 
 
-async def run_blocking(
-    func: Callable[_P, _T], *args: _P.args, timeout_s: float, **kwargs: _P.kwargs
-) -> _T:
+async def run_blocking[**P, T](
+    func: Callable[P, T], timeout_s: float, *args: P.args, **kwargs: P.kwargs
+) -> T:
     """Run ``func`` in a worker thread and wait at most ``timeout_s`` seconds for it.
 
     Raises ``TimeoutError`` at the deadline. A thread cannot be killed, so the abandoned call keeps

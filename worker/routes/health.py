@@ -8,8 +8,8 @@ process is alive and responding.
 """
 from fastapi import APIRouter, HTTPException, Request
 
-from worker.config import settings
 from shared.logger import setup_logger
+from worker.config import settings
 
 logger = setup_logger(__name__)
 
@@ -18,7 +18,7 @@ router = APIRouter(
     tags=["health"],)
 
 @router.get("/")
-async def health_check() -> dict:
+async def health_check() -> dict[str, str]:
     """
     Liveness probe.
  
@@ -29,7 +29,7 @@ async def health_check() -> dict:
     return {"status": "ok", "app_name": settings.APP_NAME, "app_version": settings.APP_VERSION}
 
 @router.get("/ready")
-async def readiness(request: Request) -> dict:
+async def readiness(request: Request) -> dict[str, object]:
     """
     Readiness probe: 200 only while the queue consumer is running.
 

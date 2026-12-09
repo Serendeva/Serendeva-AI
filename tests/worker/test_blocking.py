@@ -35,7 +35,7 @@ async def test_runs_the_function_off_the_event_loop_thread() -> None:
 
 
 async def test_passes_arguments_and_returns_the_result() -> None:
-    assert await run_blocking(pow, 2, 10, timeout_s=5) == 1024
+    assert await run_blocking(pow, 5, 2, 10) == 1024
 
 
 async def test_propagates_the_functions_exception_unchanged() -> None:

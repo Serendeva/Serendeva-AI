@@ -13,11 +13,11 @@
 | Models | Pydantic v2 for anything crossing a boundary; `@dataclass(frozen=True)` for internal values |
 | Interfaces | `typing.Protocol` for ports (no ABC inheritance needed) |
 | Async | `asyncio`; the whole worker is a single event loop |
-| Format | `black`-compatible, 100-col soft limit, double quotes |
+| Format | Ruff checks the configured rules at a 120-col limit; double quotes |
 | Imports | stdlib / third-party / first-party blocks, absolute imports only (`from shared.contracts import …`) |
-| Lint/type | `ruff` and `mypy` configuration is **planned** (not yet enforced in CI) — write code as if they were |
+| Lint/type | Ruff (`E,F,I,B,UP`) and strict mypy on `worker/` and `fim/`; both run in CI |
 
-> Status: formatting and lint tooling is not yet wired into CI. When it is, it will be added to `requirements-dev.txt` and `TESTING_AND_VERIFICATION.md` §2. Until then the self-check in `AGENT_GUIDELINES.md` §2.5 is the gate.
+> Mypy ignores diagnostics only in the generated `shared.contracts.generated` module; contract drift is checked separately. The untyped BullMQ dependency is limited to a targeted missing-import override.
 
 ---
 

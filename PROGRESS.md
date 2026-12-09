@@ -2,7 +2,7 @@
 
 > Living tracker. **Read before starting; update when you finish.** Tick a box only when the work is done **and verified** (say how in the changelog). `AGENTS/` describes the intended design; this file says where reality is. How to build each remaining handler: `AGENTS/HANDLER_GUIDE.md`.
 
-**Last updated:** 2026-11-24 · Contract pinned: **1.2.0** (platform `develop` @ `801d219`) · Target runtime: **Python 3.12** · Branch with the current work: `feature/SEV-0-worker-groundwork` (local, not pushed)
+**Last updated:** 2026-12-09 · Contract pinned: **1.2.0** (platform `develop` @ `801d219`) · Target runtime: **Python 3.12** · Branch with the current work: `feature/BL-147-ruff-mypy` (local, not pushed)
 
 Platform release candidate: **2026-12-11** (`serendeva-platform/PROGRESS.md`).
 
@@ -17,7 +17,7 @@ Platform release candidate: **2026-12-11** (`serendeva-platform/PROGRESS.md`).
 | Handlers | **1 of 7 exists** (`outfit:recommend`), and it ranks with the **rule-based scorer** (`fim-rules-1.0.0`) and explains each outfit from the factors that scored it |
 | Real models / providers (Claude Vision, MediaPipe, mesh, try-on, background removal) | **None built**; the adapter folders are empty |
 | Storage | R2 adapter written, unit-tested and **run once against a real staging bucket** (2026-11-14); repeatable check `scripts/verify_object_store.py` (2026-11-18); no registered handler uses it yet |
-| Quality gates (CI, lint, types, structured logs) | CI workflow **runs on GitHub and has passed** (contract check, tests on Python 3.12, image build with a health smoke test; green on 2026-11-24 and 2026-12-01); lint, types and structured logs not built |
+| Quality gates (CI, lint, types, structured logs) | Existing CI checks **passed on GitHub** (contract check, tests on Python 3.12, image build with health smoke test; green on 2026-11-24 and 2026-12-01); Ruff and strict mypy are configured and locally verified, awaiting their first GitHub Actions run; structured logs not built |
 
 Rough share of the planned worker functionality that is production-real: foundation and contract about 90%; handlers 1 of 7 by count (and that one is rule-based, not yet tuned on real wardrobes); intelligence about 5%. In effort terms, the infrastructure that is done is the smaller half: all the CV, 3D and ML work remains. The user-visible effect today: daily outfit suggestions run end to end, slot-aware, ranked by colour, occasion, weather, season, preferences and repetition, each with a short explanation; every wardrobe upload and avatar request waits in its queue because no handler consumes it.
 
@@ -34,7 +34,7 @@ Rough share of the planned worker functionality that is production-real: foundat
 - [x] Client-facing UI removed; production surface is health only; debug routes behind `DEBUG_ROUTES_ENABLED`
 - [x] `AGENTS/` documentation set, `CLAUDE.md`, `AGENTS.md`, `PROGRESS.md`
 - [x] CI pipeline (tests on 3.12, contract `--check`, image build): `.github/workflows/ci.yml` added 2026-11-18; green on GitHub on 2026-11-24 (worker groundwork) and 2026-12-01 (#65). Drafts skip it
-- [ ] Lint / type-check configuration (`ruff`, `mypy`)
+- [x] Lint / type-check configuration (`ruff`, `mypy`): Ruff `E,F,I,B,UP` at 120 columns; strict mypy on `worker/` and `fim/`; locally verified 2026-12-09; GitHub Actions run pending
 - [ ] Structured (JSON) logging with `traceId` on every job line
 - [ ] Remove or finish the pre-contract scaffolding (see §8)
 
@@ -104,7 +104,7 @@ Build order and per-job recipes: `AGENTS/HANDLER_GUIDE.md` §3 and §5. "Platfor
 | Real R2 staging bucket (adapter) | verified 2026-11-14 with the worker's own token (`test_r2_real.py`) |
 | Worker image build + start (`Dockerfile.worker`) | verified 2026-11-24: builds, answers `GET /` and `GET /health/` |
 | Storage check against the local S3 stand-in (adobe/s3mock 5.2.3) | verified 2026-11-24: 6/6, bucket empty afterwards |
-| Not verified | Storage check against real R2; CI on GitHub; signed callback against the API; retries on real Redis; non-outfit job types; production compose on Droplet B; any behaviour of the platform's staging environment |
+| Not verified | Storage check against real R2; Ruff and mypy in GitHub Actions; signed callback against the API; retries on real Redis; non-outfit job types; production compose on Droplet B; any behaviour of the platform's staging environment |
 
 ## 7. Known Cross-Repo Gaps (platform side — not changed here)
 
@@ -127,15 +127,17 @@ Found by reading the code on 2026-11-01; the resolutions are in `AGENTS/HANDLER_
 
 ## 9. Next Up (in order)
 
-1. Shared groundwork G1–G7 (`HANDLER_GUIDE.md` §2): code done on `feature/SEV-0-worker-groundwork` (storage check, typed ports, fixtures, CI workflow, weights policy). Done 2026-11-24: Docker image build and start, storage check 6/6 against local S3. Still to run: the storage check against real R2 (needs the worker token in a local `.env`) and CI's first run on GitHub.
+1. Shared groundwork G1–G7 (`HANDLER_GUIDE.md` §2): code done on `feature/SEV-0-worker-groundwork` (storage check, typed ports, fixtures, CI workflow, weights policy). Done 2026-11-24: Docker image build and start, storage check 6/6 against local S3. Still to run: the storage check against real R2 (needs the worker token in a local `.env`). The new Ruff and mypy checks await their first GitHub Actions run.
 2. `garment:process` (blocks every wardrobe upload). Decide the background-removal provider first.
 3. Rule-based outfit scorer and the wider recommender port.
-4. CI (G6): merge the workflow and watch its first run.
+4. CI (G6): the existing workflow passed on GitHub on 2026-11-24 and 2026-12-01; verify the newly added Ruff and mypy steps on their first GitHub Actions run.
 5. `avatar:generate`, then `avatar:render-try-on`. Both need owner decisions (mesh approach; try-on provider and budget).
 
 Open decisions for the owner are collected in `AGENTS/HANDLER_GUIDE.md` §5 (background-removal provider, Phase 1 mesh approach, scale source for photo avatars, try-on provider and per-job budget).
 
 ## 10. Changelog
+
+- 2026-12-09 — BL-147: added pinned Ruff 0.17.1 and mypy 2.4.1 dev tools, Ruff checks (`E,F,I,B,UP`, 120 columns), strict mypy for `worker/` and `fim/`, and CI steps. Added matching type stubs for jsonschema and boto3/botocore; only `bullmq` has a targeted missing-import override, and generated contract models have a module-only mypy exclusion because contract drift is validated by the generator. Fixed actual baseline diagnostics: safe import/UP fixes; typed legacy JSON boundaries, `run_blocking` ParamSpec using Python 3.12 generic syntax, outfit category narrowing, scan-body byte list annotation, FastAPI exception chaining, and overlong affected lines. **Verified in Python 3.12.16:** `ruff check .` passes; `mypy worker fim` passes (104 source files); contract check passes; pytest 299 passed, 11 skipped, 1 xfailed. **Not verified:** GitHub Actions has not run these new checks for this branch.
 
 - 2026-12-06 — Stale lines corrected against `develop` (BL-146 / #236, the AI half): the CI pipeline item and the "Quality gates" row said CI had not run on GitHub; it has, and passed twice. Checked with `gh run list` (2026-11-24 and 2026-12-01, both `success`). No other line was audited. Docs only.
 - 2026-12-05 — Owner cards BL-124 and BL-125 answered (branch `docs/SEV-0-phase-1-owner-decisions`; decided by Claude Code on the owner's instruction, free or low cost first; **amended the same day** because the first version chose Claude Haiku against the owner's 2026-11-26 decision and ignored that the owner has no money for a paid key): classification is **FashionCLIP, local** (Chama's branch `feature/SEV-0-garment-process-pipeline`), not Claude; background removal is a local U²-Netp ONNX model run with `onnxruntime` (not `rembg`), a recommendation for BL-099, not built; the avatar mesh is a procedural mannequin built with `trimesh` (not Open3D) with a required `heightCm`; try-on and `garment:generate-3d` are **deferred** (no free path); weather is MET Norway fetched by the platform; **budget $0**. Dependencies: approved `Pillow`, `scikit-learn`, `opencv-python-headless`, `onnxruntime`, `tokenizers`, `trimesh`, `mediapipe` (version open); `anthropic` not needed now; rejected `open3d`, `rembg`, the `replicate` SDK. Checked: `mediapipe==0.10.18` cannot install next to the base image's `numpy==2.5.4` (pip `ResolutionImpossible`); `mediapipe` 1.3.0 resolves but was not run. Details, verified and not-verified lists and follow-ups: `docs/decisions/0001-phase-1-providers-and-dependencies.md`. Docs only; no code or pin changed (`requirements-ai.txt` still pins `open3d==0.18.0` and `mediapipe==0.10.18`, which do not install).

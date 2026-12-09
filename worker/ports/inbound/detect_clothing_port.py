@@ -1,5 +1,6 @@
 """Inbound port for /detect-clothing — what the route depends on."""
 from typing import Protocol
+
 from worker.schemas.clothing import ClothingDetectRequest, ClothingDetectResponse
 
 

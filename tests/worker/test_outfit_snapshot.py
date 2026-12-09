@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from shared.contracts import parse_job
@@ -24,7 +24,7 @@ def test_reads_every_field_the_scorer_needs() -> None:
     request = request_for(lambda data: None)
     top = request.garments[0]
     assert top.id == "garment_demo_top" and top.category == "TOP"
-    assert top.seasons == ("SUMMER",) and top.last_worn_at == datetime(2026, 10, 20, 8, tzinfo=timezone.utc)
+    assert top.seasons == ("SUMMER",) and top.last_worn_at == datetime(2026, 10, 20, 8, tzinfo=UTC)
     assert request.user_id == "u" and request.max_results == 5
 
 

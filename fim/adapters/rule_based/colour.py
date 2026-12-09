@@ -74,5 +74,7 @@ def harmony(colours: list[Colour]) -> float | None:
 
 
 def is_close(a: Colour, b: Colour) -> bool:
-    distance = ((a.red - b.red) ** 2 + (a.green - b.green) ** 2 + (a.blue - b.blue) ** 2) ** 0.5
+    distance = float(
+        ((a.red - b.red) ** 2 + (a.green - b.green) ** 2 + (a.blue - b.blue) ** 2) ** 0.5
+    )
     return distance < DISLIKED_DISTANCE

@@ -44,7 +44,10 @@ async def test_a_look_mixing_formal_and_sporty_pieces_scores_lower_than_a_consis
 async def test_a_jacket_is_right_for_cold_or_rain_and_wrong_for_heat() -> None:
     plain = [garment("t", "TOP"), garment("b", "BOTTOM")]
     layered = [*plain, garment("j", "OUTERWEAR")]
-    cold, hot = WeatherInfo(temp_c=5, condition="CLEAR", is_daytime=True), WeatherInfo(temp_c=33, condition="CLEAR", is_daytime=True)
+    cold, hot = (
+        WeatherInfo(temp_c=5, condition="CLEAR", is_daytime=True),
+        WeatherInfo(temp_c=33, condition="CLEAR", is_daytime=True),
+    )
     rain = WeatherInfo(temp_c=30, condition="rain", is_daytime=True)  # wet beats hot, whatever the letter case
     assert await value(layered, weather=cold) > await value(plain, weather=cold)
     assert await value(layered, weather=rain) > await value(plain, weather=rain)
@@ -106,7 +109,10 @@ async def test_an_unknown_style_or_occasion_is_ignored_not_an_error() -> None:
 
 
 async def test_reasons_name_the_strongest_factors_and_are_at_most_three() -> None:
-    look = [garment("t", "TOP", style="FORMAL", primary_color=BLACK), garment("b", "BOTTOM", style="FORMAL", primary_color=WHITE)]
+    look = [
+        garment("t", "TOP", style="FORMAL", primary_color=BLACK),
+        garment("b", "BOTTOM", style="FORMAL", primary_color=WHITE),
+    ]
     result = await RuleScorer().score(look, ScoringContext(occasion="INTERVIEW"))
     assert result.reasons and len(result.reasons) <= 3
     assert any("interview" in reason for reason in result.reasons)
