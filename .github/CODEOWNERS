@@ -1,0 +1,7 @@
+# Default owners for everything in this repo. A pull request into main or develop asks them for review.
+# The org has no teams yet, so owners are people.
+* @DimathJayasinghe
+
+# Contract boundary with Serendeva-Platform: a change here affects the API. Review carefully.
+/shared/contracts/ @DimathJayasinghe
+/AGENTS/           @DimathJayasinghe
