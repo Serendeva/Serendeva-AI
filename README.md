@@ -70,3 +70,12 @@ docker compose up --build
 ```
 
 To run against the platform API, use the same Redis, database index and `QUEUE_PREFIX`, and the same `INTERNAL_SERVICE_SECRET` on both sides (`AGENTS/TESTING_AND_VERIFICATION.md` §4).
+
+## Licence, security and credits
+
+- **Licence:** proprietary, all rights reserved (`LICENSE`). You may read the code; you may not reuse it without permission.
+- **Security:** report a vulnerability privately; see [`SECURITY.md`](./SECURITY.md).
+- **Contributing:** [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+- **Third-party models and software:** [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+- **Run it with the platform on one machine:** the platform repository's README has the "local rig" quick start (clone this repository next to `Serendeva-Platform`, then `pnpm rig:up`).
+
