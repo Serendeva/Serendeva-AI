@@ -9,8 +9,8 @@ import asyncio
 from collections.abc import Callable
 
 
-async def run_blocking[**P, T](
-    func: Callable[P, T], timeout_s: float, *args: P.args, **kwargs: P.kwargs
+async def run_blocking[T](
+    func: Callable[..., T], *args: object, timeout_s: float, **kwargs: object
 ) -> T:
     """Run ``func`` in a worker thread and wait at most ``timeout_s`` seconds for it.
 
