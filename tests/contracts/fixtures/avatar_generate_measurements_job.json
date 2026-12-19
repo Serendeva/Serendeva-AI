@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.2.0",
+  "contractVersion": "1.3.0",
   "jobId": "job_demo_avatar_002",
   "traceId": "trace_demo_avatar_002",
   "userId": "user_demo",
@@ -13,6 +13,7 @@
       "hipsCm": 98.0
     },
     "skinTone": null,
-    "bodyPhotoKeys": null
+    "bodyPhotoKeys": null,
+    "declaredHeightCm": null
   }
 }

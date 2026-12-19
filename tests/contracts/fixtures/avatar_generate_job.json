@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.2.0",
+  "contractVersion": "1.3.0",
   "jobId": "job_demo_avatar_001",
   "traceId": "trace_demo_avatar_001",
   "userId": "user_demo",
@@ -8,6 +8,7 @@
     "avatarId": "avatar_demo",
     "measurements": {},
     "skinTone": "#8D5524",
+    "declaredHeightCm": 170.0,
     "bodyPhotoKeys": [
       "tmp/body-photos/user_demo/job_demo_avatar_001/front.jpg",
       "tmp/body-photos/user_demo/job_demo_avatar_001/side.jpg"

@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.2.0",
+  "contractVersion": "1.3.0",
   "jobId": "job_demo_tryon_001",
   "type": "avatar:render-try-on",
   "status": "COMPLETED",
