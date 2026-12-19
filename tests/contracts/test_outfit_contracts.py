@@ -40,7 +40,7 @@ def change(payload: dict, path: tuple, value: object) -> dict:
 def test_backend_shaped_job_preserves_snapshot_and_exposes_python_names() -> None:
     payload = fixture("job")
     job = parse_outfit_job(payload, expected_job_id=payload["jobId"])
-    assert job.contract_version == CONTRACT_VERSION == "1.2.0"
+    assert job.contract_version == CONTRACT_VERSION == "1.3.0"
     assert job.data.constraints.max_results == 5
     assert job.data.user == payload["data"]["user"]
     assert job.data.garments == payload["data"]["garments"]

@@ -155,6 +155,7 @@ class AvatarGenerateData(BaseModel):
     measurements: dict[str, float]
     skin_tone: str | None = Field(..., alias="skinTone")
     body_photo_keys: list[str] | None = Field(..., alias="bodyPhotoKeys")
+    declared_height_cm: PositiveFloat | None = Field(..., alias="declaredHeightCm")
 
 
 class AvatarGenerateResult(BaseModel):
