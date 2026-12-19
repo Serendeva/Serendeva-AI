@@ -108,7 +108,12 @@ def _occasion(garments: Sequence[GarmentInfo], context: ScoringContext) -> Facto
         return None
     gap = abs(sum(levels) / len(levels) - target)
     label = (context.occasion or "").replace("_", " ").lower()
-    return Factor(WEIGHT_OCCASION, _clamp(1 - gap), f"The dress level suits {label}.", f"The dress level is off for {label}.")
+    return Factor(
+        WEIGHT_OCCASION,
+        _clamp(1 - gap),
+        f"The dress level suits {label}.",
+        f"The dress level is off for {label}.",
+    )
 
 
 def _style_coherence(garments: Sequence[GarmentInfo]) -> Factor | None:
@@ -132,9 +137,13 @@ def _weather(garments: Sequence[GarmentInfo], context: ScoringContext) -> Factor
     avoids_layer = weather.temp_c >= HOT_C and not wet
     has_layer = any(g.category == OUTERWEAR for g in garments)
     if wants_layer:
-        return Factor(WEIGHT_WEATHER, 1.0 if has_layer else 0.3, "A layer covers the weather.", "No layer for the weather.")
+        return Factor(
+            WEIGHT_WEATHER, 1.0 if has_layer else 0.3, "A layer covers the weather.", "No layer for the weather."
+        )
     if avoids_layer:
-        return Factor(WEIGHT_WEATHER, 0.3 if has_layer else 1.0, "Light enough for the heat.", "Too many layers for the heat.")
+        return Factor(
+            WEIGHT_WEATHER, 0.3 if has_layer else 1.0, "Light enough for the heat.", "Too many layers for the heat."
+        )
     return None
 
 
@@ -146,7 +155,12 @@ def _season(garments: Sequence[GarmentInfo], context: ScoringContext) -> Factor 
     if not seasoned:
         return None
     fitting = sum(1 for g in seasoned if ALL_SEASON in g.seasons or suited.intersection(g.seasons))
-    return Factor(WEIGHT_SEASON, fitting / len(seasoned), "The pieces suit the season.", "Some pieces are for another season.")
+    return Factor(
+        WEIGHT_SEASON,
+        fitting / len(seasoned),
+        "The pieces suit the season.",
+        "Some pieces are for another season.",
+    )
 
 
 def _preferred_styles(garments: Sequence[GarmentInfo], context: ScoringContext) -> Factor | None:
@@ -169,7 +183,10 @@ def _disliked_colours(garments: Sequence[GarmentInfo], context: ScoringContext) 
         return None
     clashing = sum(1 for c in worn if any(colour.is_close(c, d) for d in disliked))
     return Factor(
-        WEIGHT_DISLIKED_COLOURS, 1 - clashing / len(worn), "It avoids colours you dislike.", "It has a colour you dislike."
+        WEIGHT_DISLIKED_COLOURS,
+        1 - clashing / len(worn),
+        "It avoids colours you dislike.",
+        "It has a colour you dislike.",
     )
 
 
@@ -178,12 +195,22 @@ def _not_repeated(garments: Sequence[GarmentInfo], context: ScoringContext) -> F
         return None
     ids = {g.id for g in garments}
     overlap = max(len(ids & set(o.garment_ids)) / len(ids | set(o.garment_ids)) for o in context.recent_outfits)
-    return Factor(WEIGHT_NOT_REPEATED, 1 - overlap, "A fresh look, not worn lately.", "Close to something you wore recently.")
+    return Factor(
+        WEIGHT_NOT_REPEATED,
+        1 - overlap,
+        "A fresh look, not worn lately.",
+        "Close to something you wore recently.",
+    )
 
 
 def _under_worn(garments: Sequence[GarmentInfo]) -> Factor:
     freshness = sum(0.5 ** (g.wear_count / UNDER_WORN_HALF_LIFE) for g in garments) / len(garments)
-    return Factor(WEIGHT_UNDER_WORN, freshness, "It puts rarely worn pieces to use.", "It leans on pieces you wear a lot.")
+    return Factor(
+        WEIGHT_UNDER_WORN,
+        freshness,
+        "It puts rarely worn pieces to use.",
+        "It leans on pieces you wear a lot.",
+    )
 
 
 def _favourite(garments: Sequence[GarmentInfo]) -> Factor | None:
@@ -196,7 +223,11 @@ def _favourite(garments: Sequence[GarmentInfo]) -> Factor | None:
 def _reasons(factors: Sequence[Factor]) -> tuple[str, ...]:
     """The most decisive factors, strongest first: what a score says for or against the look."""
     decisive = sorted(factors, key=lambda f: f.weight * abs(f.score - 0.5), reverse=True)
-    said = [f.good if f.score >= STRONG_SCORE else f.bad for f in decisive if f.score >= STRONG_SCORE or f.score <= WEAK_SCORE]
+    said = [
+        f.good if f.score >= STRONG_SCORE else f.bad
+        for f in decisive
+        if f.score >= STRONG_SCORE or f.score <= WEAK_SCORE
+    ]
     return tuple(said[:MAX_REASONS])
 
 

@@ -16,7 +16,10 @@ logger = setup_logger(__name__)
 
 
 def _reasoning(reasons: tuple[str, ...], piece_count: int) -> str:
-    """What the scorer said about the look. A scorer with nothing decisive to say (or the mock) gets a plain sentence."""
+    """What the scorer said about the look.
+
+    A scorer with nothing decisive to say (or the mock) gets a plain sentence.
+    """
     return " ".join(reasons) if reasons else f"A {piece_count}-piece look built from your wardrobe."
 
 
@@ -45,7 +48,7 @@ class SuggestOutfitUseCase:
                 )
         except Exception as e:
             logger.error(f"Outfit scoring failed: {e}")
-            raise OutfitScoringError("Could not generate outfit suggestions")
+            raise OutfitScoringError("Could not generate outfit suggestions") from e
 
         suggestions = [
             OutfitCombo(

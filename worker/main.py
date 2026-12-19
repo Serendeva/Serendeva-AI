@@ -16,12 +16,13 @@ Run locally with:
     uvicorn worker.main:app --reload --port 8000
 """
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from worker.config import settings
 from shared.logger import setup_logger
+from worker.config import settings
 from worker.dependencies.queue import get_queue_consumer
 from worker.routes import health, home
 
@@ -29,7 +30,7 @@ logger = setup_logger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("sérén-ai starting up", extra={"env": settings.APP_ENV, "port": settings.PORT})
     app.state.consumer = None
     if settings.QUEUE_CONSUMER_ENABLED:

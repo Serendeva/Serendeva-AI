@@ -4,3 +4,7 @@
 datamodel-code-generator==0.28.5
 black==26.10.1
 isort==6.1.0
+ruff==0.17.1
+mypy==2.4.1
+types-jsonschema==4.23.0.20241208
+boto3-stubs[s3]==1.35.86
