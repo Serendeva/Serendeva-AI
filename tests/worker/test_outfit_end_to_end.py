@@ -8,7 +8,7 @@ from __future__ import annotations
 import copy
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from shared.contracts import parse_result
@@ -17,7 +17,7 @@ from worker.jobs.dispatcher import JobDispatcher
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = json.loads((ROOT / "tests/contracts/fixtures/outfit_job.json").read_text())
-NOW = datetime(2026, 11, 5, 10, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 5, 10, 0, tzinfo=UTC)
 
 
 def real_dispatcher() -> JobDispatcher:

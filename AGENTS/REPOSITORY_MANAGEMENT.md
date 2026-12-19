@@ -163,7 +163,7 @@ Until then a worker on the old major answers `CONTRACT_VERSION_MISMATCH`, which 
 |---|---|---|
 | Install | `python:3.12` + `requirements.txt` + `requirements-dev.txt` | in CI |
 | Contract drift | `python scripts/generate_contract_models.py --check` | in CI |
-| Lint/format/types | `ruff`, `black --check`, `mypy` | not configured yet |
+| Lint/type | `ruff check .`; `mypy worker fim` | configured and locally verified 2026-12-09; GitHub run pending |
 | Tests | `python -m pytest -q` (the opt-in real-R2 test stays skipped: CI has no secrets) | in CI |
 | Image build | `docker build -f Dockerfile.worker .`, then start it with `QUEUE_CONSUMER_ENABLED=false` and wait for `GET /health/` | in CI |
 | Deploy (manual approval) | Droplet B compose pull/up, then smoke job | not built |

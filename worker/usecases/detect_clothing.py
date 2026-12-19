@@ -1,8 +1,8 @@
 """worker/usecases/detect_clothing.py — satisfies DetectClothingPort structurally."""
-from worker.ports.outbound.clothing_classifier import ClothingClassifierPort
-from worker.schemas.clothing import ClothingDetectRequest, ClothingDetectResponse
 from shared.exceptions import ClassificationFailedError
 from shared.logger import setup_logger
+from worker.ports.outbound.clothing_classifier import ClothingClassifierPort
+from worker.schemas.clothing import ClothingDetectRequest, ClothingDetectResponse
 
 logger = setup_logger(__name__)
 
@@ -17,5 +17,5 @@ class DetectClothingUseCase:
             result = await self.classifier.classify(image_bytes)
         except Exception as e:
             logger.error(f"Classification failed: {e}")
-            raise ClassificationFailedError("Could not classify garment image")
+            raise ClassificationFailedError("Could not classify garment image") from e
         return ClothingDetectResponse(**result)

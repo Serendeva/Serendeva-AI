@@ -19,7 +19,7 @@ from shared.contracts.generated import Classification, GarmentProcessResult
 from shared.exceptions import BackgroundRemovalError, ClassificationFailedError, JobFailedError
 from shared.logger import setup_logger
 from worker.ports.outbound.background_remover import BackgroundRemoverPort
-from worker.ports.outbound.garment_classifier import GarmentClassifierPort, GarmentClassification
+from worker.ports.outbound.garment_classifier import GarmentClassification, GarmentClassifierPort
 from worker.ports.outbound.garment_imaging import GarmentImagingPort
 from worker.ports.outbound.object_store import ObjectStorePort
 
