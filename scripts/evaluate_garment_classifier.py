@@ -5,19 +5,25 @@ It uses the worker's own adapter (same preparation, same labels, same maths), no
 
     MODEL_WEIGHTS_DIR=weights python scripts/evaluate_garment_classifier.py ~/Desktop/garments
 
+    # the way the pipeline does it: remove the background first (U2-Netp), then classify the cut-out
+    MODEL_WEIGHTS_DIR=weights python scripts/evaluate_garment_classifier.py --cutout ~/Desktop/garments
+
 Name a photo after its true category to get an accuracy count, e.g. ``DRESS_navy-maxi.webp`` or
 ``top-polo.jpg`` (the part before the first ``_`` or ``-``, any case). Other names are shown, not counted.
-Photos are read locally and never leave the machine. Photos still have their background here, while the
-pipeline classifies the cut-out, so real results should be at least as good.
+Photos are read locally and never leave the machine. Without ``--cutout`` the photos keep their background,
+while the pipeline classifies the cut-out; with it the real background remover runs first, as in the pipeline
+(a photo in which it finds no garment is listed as "no cut-out" and not counted).
 
 Exit code: 0 the run completed, 2 the model files are missing or wrong.
 """
 from __future__ import annotations
 
+import asyncio
 import io
 import re
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,9 +32,10 @@ if str(ROOT) not in sys.path:
 
 from PIL import Image, ImageOps  # noqa: E402
 
-from shared.exceptions import ConfigurationError, SerendevaException  # noqa: E402
+from shared.exceptions import BackgroundRemovalError, ConfigurationError, SerendevaException  # noqa: E402
 from worker.adapters.fashion_clip.fashion_clip_classifier import FashionClipModel  # noqa: E402
 from worker.adapters.fashion_clip.labels import CATEGORY_LABELS  # noqa: E402
+from worker.adapters.u2netp.u2netp_background_remover import U2NetpBackgroundRemover  # noqa: E402
 from worker.config import Settings  # noqa: E402
 
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp"}
@@ -47,13 +54,17 @@ def as_png(path: Path) -> bytes:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
+    use_cutout = "--cutout" in argv
+    folders = [a for a in argv if a != "--cutout"]
+    if len(folders) != 1:
         print(__doc__)
         return 2
-    photos = sorted(p for p in Path(argv[0]).expanduser().iterdir() if p.suffix.lower() in PHOTO_TYPES)
+    photos = sorted(p for p in Path(folders[0]).expanduser().iterdir() if p.suffix.lower() in PHOTO_TYPES)
     started = time.perf_counter()
     try:
-        model = FashionClipModel.load(Settings().MODEL_WEIGHTS_DIR)
+        weights_dir = Settings().MODEL_WEIGHTS_DIR
+        model = FashionClipModel.load(weights_dir)
+        remover = U2NetpBackgroundRemover.load(weights_dir) if use_cutout else None
     except ConfigurationError as error:
         print(error)
         return 2
@@ -64,12 +75,20 @@ def main(argv: list[str]) -> int:
     print("-" * len(header))
     right = counted = 0
     times: list[float] = []
+    asked: Counter[str] = Counter()
+    correct: Counter[str] = Counter()
+    mistakes: list[str] = []
     for photo in photos:
         try:
             png = as_png(photo)
+            if remover is not None:
+                png = asyncio.run(remover.remove_background(png))
             t0 = time.perf_counter()
             result = model.classify(png)
             times.append((time.perf_counter() - t0) * 1000)
+        except BackgroundRemovalError:
+            print(f"{photo.name[:34]:34} no cut-out (no garment found)")
+            continue
         except (OSError, SerendevaException) as error:
             print(f"{photo.name[:34]:34} skipped ({type(error).__name__})")
             continue
@@ -77,8 +96,12 @@ def main(argv: list[str]) -> int:
         check = ""
         if expected:
             counted += 1
+            asked[expected] += 1
             right += result.category == expected
+            correct[expected] += result.category == expected
             check = "ok" if result.category == expected else f"WRONG (is {expected})"
+            if result.category != expected:
+                mistakes.append(f"{photo.name}: is {expected}, said {result.category} ({result.confidence:.2f})")
         if result.confidence < 0.6:
             check += "  (user confirms: below 0.6)"
         print(f"{photo.name[:34]:34} {result.category:11} {result.confidence:5.2f}  {result.tags[0][:14]:14} "
@@ -88,6 +111,13 @@ def main(argv: list[str]) -> int:
         print(f"\nAverage {sum(times) / len(times):.0f} ms per photo")
     if counted:
         print(f"Category right: {right}/{counted} of the photos named after their category")
+        print(f"\n{'category':11} {'right':>9}")
+        for category in CATEGORY_LABELS:
+            if asked[category]:
+                print(f"{category:11} {correct[category]:>4}/{asked[category]:<4}")
+        if mistakes:
+            print("\nWrong answers:")
+            print("\n".join(f"  {line}" for line in mistakes))
     return 0
 
 
