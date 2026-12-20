@@ -105,6 +105,13 @@ Each plan: what the platform does today, what to build, the write order, failure
 - **Tests:** a deletion test that fails the delete and asserts `photosDeleted` is not `true`; ordering test that no write follows the final pair; photo-less flow.
 - **Dependencies (ask first):** `mediapipe`, `opencv-python-headless`, `Pillow`, `trimesh` (replaces `open3d`, see the decision note; `requirements-ai.txt` still pins `open3d==0.18.0`, which does not install on Python 3.12). `mediapipe==0.10.18` (needs `numpy<2`) cannot install next to the base image's `numpy==2.5.4`; pick the version, and whether to install it with `--no-deps`, when building this (see the note), and measure the image.
 
+- **Built (2026-12-21, BL-110, BL-109, BL-112):** `worker/jobs/handlers/avatar_generate.py` with `MannequinMeshBuilder` and `MannequinThumbnailRenderer` (`worker/adapters/mannequin/`) and `MediapipePoseEstimator` (`worker/adapters/mediapipe/`). Where it differs from the plan above, on purpose:
+  - It uses `BodyMeasurementEstimatorPort` (photos to the eight measurements), not the legacy `BodyLandmarkDetectorPort`, and a new `AvatarThumbnailPort`.
+  - The scratch work is in memory, not in `tmp/`: the mesh and the thumbnail are built and checked before the photos are deleted and before anything final is written.
+  - A mesh failure is **not retryable**: the mannequin is deterministic, so a retry would fail the same way. On every terminal failure (no person, bad mesh, a missing photo) the photos are deleted first.
+  - The three circumferences and the neck are **estimated** from the front widths, not measured; the user's own typed measurements win. See decision 0002 and the docstring of `pose_measurement_estimator.py`.
+  - Registering this job makes the worker consume the whole `avatar` queue, so an `avatar:render-try-on` job fails at once with "No handler" (try-on is deferred; the platform has an off switch).
+
 ### 5.4 `avatar:render-try-on` (`AvatarRenderTryOnData` → `AvatarRenderTryOnResult`)
 
 - **Platform:** requires a READY avatar and non-empty outfit; one active try-on per user + outfit; caches the result per user + outfit + `output` + `pose`. Accepts keys **only inside** `users/{userId}/outfits/{outfitId}/try-on/{jobId}/`; otherwise it silently skips the cache write.
