@@ -1,5 +1,7 @@
 # Garment classifier evaluation, 2026-12-20 (BL-100)
 
+> **Superseded on 2026-12-21** by [garment-classifier-2026-12-21.md](garment-classifier-2026-12-21.md): the labels and the confidence were changed after this run, and the numbers below are those of the code *before* the change.
+
 The evaluation table the card asks for: the real FashionCLIP model on real free-licence photographs, at least three in every category, with the answers and the wrong answers written down. Labels in `worker/adapters/fashion_clip/labels.py` were **not** changed after seeing these results (the card says not to tune the labels to the test set).
 
 ## How it was run

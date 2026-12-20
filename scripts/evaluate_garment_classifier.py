@@ -39,6 +39,9 @@ from worker.adapters.u2netp.u2netp_background_remover import U2NetpBackgroundRem
 from worker.config import Settings  # noqa: E402
 
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp"}
+# The platform keeps a category without asking from this confidence up (CLASSIFICATION_CONFIDENCE_THRESHOLD in
+# Serendeva-Platform apps/api/src/modules/wardrobe/garment-result.handler.ts); below it the user confirms.
+TRUSTED_FROM = 0.6
 
 
 def expected_category(name: str) -> str | None:
@@ -73,7 +76,7 @@ def main(argv: list[str]) -> int:
     header = f"{'photo':34} {'category':11} {'conf':>5}  {'tag':14} {'style':13} {'ms':>5}  check"
     print(header)
     print("-" * len(header))
-    right = counted = 0
+    right = counted = trusted = trusted_wrong = 0
     times: list[float] = []
     asked: Counter[str] = Counter()
     correct: Counter[str] = Counter()
@@ -98,11 +101,13 @@ def main(argv: list[str]) -> int:
             counted += 1
             asked[expected] += 1
             right += result.category == expected
+            trusted += result.confidence >= TRUSTED_FROM
+            trusted_wrong += result.confidence >= TRUSTED_FROM and result.category != expected
             correct[expected] += result.category == expected
             check = "ok" if result.category == expected else f"WRONG (is {expected})"
             if result.category != expected:
                 mistakes.append(f"{photo.name}: is {expected}, said {result.category} ({result.confidence:.2f})")
-        if result.confidence < 0.6:
+        if result.confidence < TRUSTED_FROM:
             check += "  (user confirms: below 0.6)"
         print(f"{photo.name[:34]:34} {result.category:11} {result.confidence:5.2f}  {result.tags[0][:14]:14} "
               f"{result.style or '-':13} {times[-1]:5.0f}  {check}")
@@ -111,6 +116,8 @@ def main(argv: list[str]) -> int:
         print(f"\nAverage {sum(times) / len(times):.0f} ms per photo")
     if counted:
         print(f"Category right: {right}/{counted} of the photos named after their category")
+        print(f"Saved without asking (confidence {TRUSTED_FROM} or more): {trusted}/{counted}, "
+              f"of which wrong: {trusted_wrong}")
         print(f"\n{'category':11} {'right':>9}")
         for category in CATEGORY_LABELS:
             if asked[category]:
