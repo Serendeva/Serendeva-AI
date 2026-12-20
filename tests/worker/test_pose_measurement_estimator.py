@@ -130,6 +130,16 @@ def test_the_circumferences_are_estimated_from_the_widths_and_land_in_a_human_ra
     assert m.neck_circ_cm == pytest.approx(0.21 * HEIGHT_CM)
 
 
+def test_a_noisy_circumference_is_pulled_towards_the_average_for_that_height() -> None:
+    narrow = standing_person()
+    for index, shift in ((L_HIP, 0.03), (R_HIP, -0.03)):  # hip joints much closer together than a real body's
+        point = narrow[index]
+        narrow[index] = Landmark(point.x + shift, point.y, point.visibility, point.presence)
+    m = measure(narrow, WIDTH_PX, HEIGHT_PX, HEIGHT_CM).measurements
+    raw = module.HIPS_PER_HIP_JOINT_WIDTH * (14.5 * 2 - 0.06 * WIDTH_PX / PX_PER_CM)  # what the width alone would say
+    assert raw < 70 < m.hips_cm < module.AVERAGE_HIPS * HEIGHT_CM  # pulled up, but not all the way
+
+
 def test_a_bigger_picture_of_the_same_person_gives_the_same_centimetres() -> None:
     near = measure(standing_person(px_per_cm=6.0, ankle_y=1150.0), WIDTH_PX, HEIGHT_PX, HEIGHT_CM).measurements
     far = measure(standing_person(px_per_cm=4.0, ankle_y=1050.0), WIDTH_PX, HEIGHT_PX, HEIGHT_CM).measurements

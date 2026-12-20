@@ -9,7 +9,9 @@ How it measures (decision 0002 and HANDLER_GUIDE.md §5.3):
   person's height. Camera tilt and perspective are not corrected.
 * Shoulder width and arm length are measured on the landmarks; the height and inseam follow from the scale. **The three
   circumferences (chest, waist, hips) and the neck are not measured**: a front photo cannot show depth, so they are
-  estimated from the widths with average adult ratios. The ``confidence`` is capped accordingly.
+  estimated from the widths with average adult ratios, then pulled halfway towards the average for that height, because
+  the landmark widths are noisy (on real photos the hip estimate alone came out 20 to 30 cm too small). The
+  ``confidence`` is capped accordingly.
 
 So this gives a mannequin with the person's proportions, not a tape measure. The user can type any measurement and it
 takes precedence (the handler merges them). Nothing here is checked against real people yet (see the PR).
@@ -55,6 +57,11 @@ NECK_CIRCUMFERENCE = 0.21
 CHEST_PER_SHOULDER_WIDTH = 2.4
 HIPS_PER_HIP_JOINT_WIDTH = 3.3
 WAIST_PER_CHEST_AND_HIPS = 0.85
+# The average circumferences, as fractions of the height, that the estimates above are pulled towards (the mannequin's
+# own defaults, ``body_shape.py``). ESTIMATE_WEIGHT is how much of the final value is the photo's estimate.
+# defaults, ``body_shape.py``). ESTIMATE_WEIGHT is how much of the final value is the photo's estimate.
+AVERAGE_CHEST, AVERAGE_WAIST, AVERAGE_HIPS = 0.55, 0.46, 0.56
+ESTIMATE_WEIGHT = 0.5
 DEFAULT_HEIGHT_CM = 170.0
 CONFIDENCE_CAP = 0.6  # circumferences are estimated, so this never claims more
 NO_HEIGHT_CONFIDENCE = 0.3
@@ -104,8 +111,8 @@ def measure(
         dist(L_SHOULDER, L_ELBOW) + dist(L_ELBOW, L_WRIST) + dist(R_SHOULDER, R_ELBOW) + dist(R_ELBOW, R_WRIST)
     ) / (2 * px_per_cm)
     hip_height = (ankle_y - hip_y) / px_per_cm + ANKLE_HEIGHT * height
-    chest = CHEST_PER_SHOULDER_WIDTH * shoulder_width
-    hips = HIPS_PER_HIP_JOINT_WIDTH * hip_joint_width
+    chest = _towards_average(CHEST_PER_SHOULDER_WIDTH * shoulder_width, AVERAGE_CHEST * height)
+    hips = _towards_average(HIPS_PER_HIP_JOINT_WIDTH * hip_joint_width, AVERAGE_HIPS * height)
 
     seen = float(np.mean([landmarks[i].visibility for i in REQUIRED]))
     confidence = min(CONFIDENCE_CAP, seen * CONFIDENCE_CAP) if declared_height_cm else NO_HEIGHT_CONFIDENCE
@@ -113,7 +120,7 @@ def measure(
         measurements=BodyMeasurements(
             height_cm=height,
             chest_cm=chest,
-            waist_cm=WAIST_PER_CHEST_AND_HIPS * (chest + hips) / 2,
+            waist_cm=_towards_average(WAIST_PER_CHEST_AND_HIPS * (chest + hips) / 2, AVERAGE_WAIST * height),
             hips_cm=hips,
             shoulder_width_cm=shoulder_width,
             arm_length_cm=arm_length,
@@ -123,6 +130,10 @@ def measure(
         confidence=round(confidence, 2),
         body_type=None,
     )
+
+
+def _towards_average(estimate: float, average: float) -> float:
+    return ESTIMATE_WEIGHT * estimate + (1 - ESTIMATE_WEIGHT) * average
 
 
 class PoseLandmarkModel:
