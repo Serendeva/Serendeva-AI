@@ -51,7 +51,8 @@ def test_sentences_encoded_once_score_exactly_like_the_models_own_full_run(model
     pixels = model.prepare(trousers_png())
     ours = model.scores(pixels)
     ids, mask = model._tokens(_all_sentences())
-    (full,) = model._session.run(["logits_per_image"], {"input_ids": ids, "attention_mask": mask, "pixel_values": pixels})
+    inputs = {"input_ids": ids, "attention_mask": mask, "pixel_values": pixels}
+    (full,) = model._session.run(["logits_per_image"], inputs)
     np.testing.assert_allclose(ours, full[0], rtol=1e-3, atol=1e-2)
 
 

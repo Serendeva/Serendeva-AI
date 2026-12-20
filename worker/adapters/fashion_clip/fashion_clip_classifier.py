@@ -50,11 +50,11 @@ _MAX_TOKENS = 77  # CLIP's text length
 
 def _softmax(scores: np.ndarray) -> np.ndarray:
     shifted = np.exp(scores - scores.max())
-    return shifted / shifted.sum()
+    return np.asarray(shifted / shifted.sum(), dtype=np.float64)
 
 
 def _unit(vectors: np.ndarray) -> np.ndarray:
-    return vectors / np.linalg.norm(vectors, axis=-1, keepdims=True)
+    return np.asarray(vectors / np.linalg.norm(vectors, axis=-1, keepdims=True), dtype=np.float64)
 
 
 class FashionClipModel:
@@ -166,7 +166,7 @@ class FashionClipModel:
         norm = float(np.linalg.norm(image))
         if not np.isfinite(norm) or norm == 0.0:
             raise ClassificationFailedError("The classifier returned no usable answer")
-        return self._scale * (self._text.astype(np.float64) @ (image / norm))
+        return np.asarray(self._scale * (self._text.astype(np.float64) @ (image / norm)), dtype=np.float64)
 
     def classify(self, cutout_png: bytes) -> GarmentClassification:
         scores = self.scores(self.prepare(cutout_png))
@@ -174,7 +174,7 @@ class FashionClipModel:
         style_probabilities = _softmax(scores[len(self._labels):])
 
         by_category: dict[str, float] = {}
-        for (category, _), probability in zip(self._labels, label_probabilities):
+        for (category, _), probability in zip(self._labels, label_probabilities, strict=True):
             by_category[category] = by_category.get(category, 0.0) + float(probability)
         category = max(by_category, key=by_category.__getitem__)
         closest = max(
