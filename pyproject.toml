@@ -25,3 +25,9 @@ ignore_errors = true
 module = ["bullmq", "bullmq.*"]
 # The pinned BullMQ Python package does not publish type information.
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*"]
+# The pinned scikit-learn does not publish type information (PEP 561 marker or stubs). Only the imaging
+# adapter's K-Means uses it, and the result is converted to typed values at that boundary.
+ignore_missing_imports = true

@@ -33,3 +33,8 @@ pytest-asyncio==0.24.0         # async test support for FastAPI routes
 bullmq==3.4.6                  # BullMQ Python consumer; talks the same Redis protocol as the platform's Node bullmq 5.x
 redis==8.1.0                   # Redis client used by bullmq
 boto3==1.35.86                 # S3-compatible client for Cloudflare R2 (worker has its own scoped credentials)
+
+# ── Image work for garment:process (registered handler, so core, not optional) ──
+Pillow==11.0.0                 # decode cut-outs, WebP thumbnails
+scikit-learn==1.6.0            # K-Means for dominant garment colours (pulls in scipy, ~100 MB installed)
+numpy==2.5.4                   # pixel arrays; imported directly by the imaging adapter
