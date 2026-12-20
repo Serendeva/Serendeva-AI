@@ -6,7 +6,8 @@ sentence into 512 numbers, so that a photo and a sentence that mean the same thi
 * At load time, every label sentence from ``labels.py`` is encoded once and kept.
 * Per garment, only the photo is encoded and compared with the stored sentences:
   - ``category``   the contract category whose labels together are most likely; that probability is the
-                   ``confidence`` (the platform asks the user to confirm below 0.6)
+                   ``confidence`` (the platform asks the user to confirm below 0.6). The scores are flattened
+                   first (``CATEGORY_TEMPERATURE``) so that the model's overconfidence does not pass as certainty
   - ``tags``       the closest label inside that category ("jeans", "saree", ...)
   - ``style``      the closest style sentence, or None when no style is clearly ahead
   - ``fabric``     None: a photo does not show it reliably
@@ -32,6 +33,7 @@ from PIL import Image, UnidentifiedImageError
 from shared.exceptions import BackgroundRemovalError, ClassificationFailedError
 from worker.adapters.fashion_clip.labels import (
     CATEGORY_LABELS,
+    CATEGORY_TEMPERATURE,
     PROMPT,
     STYLE_LABELS,
     STYLE_MIN_PROBABILITY,
@@ -170,7 +172,7 @@ class FashionClipModel:
 
     def classify(self, cutout_png: bytes) -> GarmentClassification:
         scores = self.scores(self.prepare(cutout_png))
-        label_probabilities = _softmax(scores[: len(self._labels)])
+        label_probabilities = _softmax(scores[: len(self._labels)] / CATEGORY_TEMPERATURE)
         style_probabilities = _softmax(scores[len(self._labels):])
 
         by_category: dict[str, float] = {}

@@ -152,6 +152,20 @@ def test_an_unsure_photo_is_still_answered_with_its_true_low_confidence(model, s
     assert result.confidence == pytest.approx(1 / 3, abs=0.01)  # the platform will ask the user
 
 
+def test_a_close_call_is_flattened_so_the_platform_asks_instead_of_saving_it(model, session, monkeypatch) -> None:  # noqa: ANN001
+    # Jeans just ahead of a dress. Raw, that lead is 0.74 and would be kept without asking; flattened it is below 0.6.
+    session.image = looks_like(**{"jeans": 1.0, "a dress": 0.985})
+    flattened = model.classify(png())
+    assert flattened.category == "BOTTOM" and flattened.confidence < 0.6
+    monkeypatch.setattr(module, "CATEGORY_TEMPERATURE", 1.0)
+    assert model.classify(png()).confidence > 0.7  # the same photo without the flattening: trusted
+
+
+def test_a_clear_lead_still_passes_the_platforms_trust_level_after_flattening(model, session) -> None:  # noqa: ANN001
+    session.image = looks_like(**{"jeans": 1.0, "a dress": 0.7})
+    assert model.classify(png()).confidence > 0.6
+
+
 def test_no_style_is_sent_when_none_is_clearly_ahead(model, session) -> None:  # noqa: ANN001
     session.image = looks_like(jeans=1.0)  # says nothing about style: all eight equally likely
     assert model.classify(png()).style is None
