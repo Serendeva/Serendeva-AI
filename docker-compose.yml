@@ -27,6 +27,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.worker
+      args:
+        INSTALL_AI: 'true' # mediapipe for the avatar's photo flow (decision 0002)
     image: serendeva-ai-worker:dev
     restart: unless-stopped
     env_file:
@@ -64,6 +66,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.worker
+      args:
+        INSTALL_AI: 'true' # the same image as the worker, so it is built once
     image: serendeva-ai-worker:dev
     user: '0:0'
     restart: 'no'
