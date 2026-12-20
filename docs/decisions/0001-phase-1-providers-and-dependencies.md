@@ -33,7 +33,7 @@ IDM-VTON expects a photo of a real person. The user's body photos are deleted af
 | `anthropic` | **Not needed now** | Nothing calls Claude (see §1). The commented pin in `requirements-ai.txt` stays commented. Approve again if a Claude adapter is ever funded |
 | `Pillow` | **Approve** | In the base image since the imaging adapter |
 | `scikit-learn` | **Approve** | `1.6.0` has a Python 3.12 wheel; pulls in scipy |
-| `mediapipe` | **Approve, version open** | The pinned `0.10.18` requires `numpy<2` and cannot install next to the base image's `numpy==2.5.4` (pip: `ResolutionImpossible`, checked). `1.3.0` does resolve with it, but pulls `opencv-contrib-python` 5.1 and protobuf 7 and its inference was not tried. Choose the version, and whether to install it with `--no-deps`, when BL-109 is built |
+| `mediapipe` | **Approve, version chosen in decision 0002 (`1.5.0`)** | The pinned `0.10.18` requires `numpy<2` and cannot install next to the base image's `numpy==2.5.4` (pip: `ResolutionImpossible`, checked). `1.3.0` does resolve with it, but pulls `opencv-contrib-python` 5.1 and protobuf 7 and its inference was not tried. Choose the version, and whether to install it with `--no-deps`, when BL-109 is built |
 | `opencv-python-headless` | **Approve** | |
 | `onnxruntime` | **Approve** | MIT. Pinned `1.31.1` in the base image for FashionCLIP; the background remover would reuse it instead of `rembg` |
 | `tokenizers` | **Approve** | Pinned `0.23.3` by the FashionCLIP work (owner-approved there); turns label sentences into CLIP tokens without `transformers` or PyTorch |
@@ -67,7 +67,7 @@ IDM-VTON expects a photo of a real person. The user's body photos are deleted af
 
 ## 5. Follow-ups (nothing here is done yet)
 
-- `requirements-ai.txt` still pins `open3d==0.18.0` (cannot install on Python 3.12) and `mediapipe==0.10.18` (cannot install next to numpy 2.5.4). Replace them when BL-110 and BL-109 are built.
+- ~~`requirements-ai.txt` still pins `open3d==0.18.0` and `mediapipe==0.10.18`.~~ Done in decision 0002: `mediapipe==1.5.0`, `open3d` removed (BL-110 adds `trimesh`).
 - Background removal (BL-099, Chama's card) is the missing piece before `garment:process` can be registered; the choice above (local U²-Netp through `onnxruntime`) is a recommendation for her, not a build.
 - The platform must require `heightCm` for the photo avatar flow (contract and app change).
 - The platform fetches and caches the weather as above, with an identifying `User-Agent`.

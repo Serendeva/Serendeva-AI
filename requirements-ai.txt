@@ -11,11 +11,12 @@
 anthropic==0.40.0              # Claude Vision API client
  
 # ── Phase 1 — Body Scan (install when building mediapipe adapter) ────
-mediapipe==0.10.18             # pose landmark detection
-opencv-python-headless==4.10.0.84  # image processing
-                                    # headless = no GUI, safe for servers
+mediapipe==1.5.0              # pose landmark detection (decision 0002). Needs numpy 2, so it sits next to the base
+                              # image's numpy; 0.10.18 would silently downgrade numpy to 1.26. It brings its own
+                              # opencv-contrib-python, so do NOT add opencv-python-headless (two cv2 packages clash).
+                              # System libraries it needs are installed in Dockerfile.worker (INSTALL_AI=true).
 # Pillow is now in requirements.txt (garment:process needs it in the base image)
-open3d==0.18.0                 # 3D mesh manipulation + .glb export
+# open3d: rejected in decision 0001 (no Python 3.12 wheel for 0.18.0, 400 MB). BL-110 adds trimesh instead.
  
 # ── Phase 1 — Colour Utils (install when building colour_utils) ──────
 # scikit-learn is now in requirements.txt (garment:process colours)
