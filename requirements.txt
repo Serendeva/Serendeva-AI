@@ -42,3 +42,4 @@ numpy==2.5.4                   # pixel arrays; imported directly by the imaging 
 # ── Local garment classifier (FashionCLIP 2.0, ONNX; weights mounted, see TECH_STACK.md §3.2) ──
 onnxruntime==1.31.1            # runs the ONNX model on CPU (background removal will use it too)
 tokenizers==0.23.3             # turns the label sentences into CLIP tokens (no transformers/torch needed)
+trimesh==5.2.5                   # avatar mannequin mesh to .glb, and reading it back for the thumbnail; MIT, numpy only (decision 0001)

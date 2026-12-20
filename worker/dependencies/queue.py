@@ -6,11 +6,16 @@ output (a fake classification would be written into a real wardrobe).
 `garment:process` is registered with its real adapters: the R2 object store, U2-Netp (baked into the image) and
 FashionCLIP (weights in MODEL_WEIGHTS_DIR, `scripts/fetch_model_weights.py`). Without the weights the worker
 stops here, with a ConfigurationError, before it takes any job.
-Pending handlers: garment:generate-3d, body:measure, avatar:generate, avatar:render-try-on,
-catalog:process (each needs a real adapter).
+`avatar:generate` is registered with the procedural mannequin, its thumbnail renderer and MediaPipe's pose landmarker
+(pinned model file in MODEL_WEIGHTS_DIR, mediapipe installed by ``INSTALL_AI=true``). It shares the `avatar` queue with
+`avatar:render-try-on`, which has no handler: a try-on job that reaches this worker fails at once with "No handler"
+instead of waiting. That is the product's state (try-on is deferred and the platform has an off switch for it, N6).
+
+Pending handlers: garment:generate-3d, body:measure, avatar:render-try-on, catalog:process (each needs a real adapter).
 """
 from worker.adapters.fim_client.in_process_fim import InProcessFimRecommender
 from worker.config import settings
+from worker.dependencies.avatar_generate import get_avatar_generate_handler
 from worker.dependencies.garment_process import get_garment_process_handler
 from worker.jobs.consumer import QueueConsumer
 from worker.jobs.dispatcher import JobDispatcher
@@ -27,7 +32,11 @@ def get_outfit_recommender() -> OutfitRecommenderPort:
 
 def get_job_handlers() -> list[JobHandler]:
     # The recommender reports its scorer's version to the platform for explainability (SRS NFR-28).
-    return [OutfitRecommendHandler(get_outfit_recommender()), get_garment_process_handler()]
+    return [
+        OutfitRecommendHandler(get_outfit_recommender()),
+        get_garment_process_handler(),
+        get_avatar_generate_handler(),
+    ]
 
 
 def get_queue_consumer() -> QueueConsumer:

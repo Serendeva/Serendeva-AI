@@ -42,9 +42,17 @@ def test_only_the_fashionclip_classifier_exists(monkeypatch: pytest.MonkeyPatch)
         garment_process.get_garment_classifier()
 
 
-def test_both_job_types_are_registered(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_every_real_job_type_is_registered(monkeypatch: pytest.MonkeyPatch) -> None:
     class StubGarmentHandler:
         job_type = "garment:process"
 
+    class StubAvatarHandler:
+        job_type = "avatar:generate"
+
     monkeypatch.setattr(queue, "get_garment_process_handler", lambda: StubGarmentHandler())
-    assert {handler.job_type for handler in queue.get_job_handlers()} == {"outfit:recommend", "garment:process"}
+    monkeypatch.setattr(queue, "get_avatar_generate_handler", lambda: StubAvatarHandler())
+    assert {handler.job_type for handler in queue.get_job_handlers()} == {
+        "outfit:recommend",
+        "garment:process",
+        "avatar:generate",
+    }

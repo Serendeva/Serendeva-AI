@@ -33,6 +33,12 @@ module = ["onnxruntime"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+module = ["mediapipe", "mediapipe.*"]
+# mediapipe is installed only by INSTALL_AI=true and publishes no type information. Only the pose adapter imports
+# it, lazily, and its landmarks are converted to typed values at that boundary.
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 module = ["sklearn.*"]
 # The pinned scikit-learn does not publish type information (PEP 561 marker or stubs). Only the imaging
 # adapter's K-Means uses it, and the result is converted to typed values at that boundary.
