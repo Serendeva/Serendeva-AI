@@ -17,7 +17,7 @@
 | Imports | stdlib / third-party / first-party blocks, absolute imports only (`from shared.contracts import …`) |
 | Lint/type | Ruff (`E,F,I,B,UP`) and strict mypy on `worker/` and `fim/`; both run in CI |
 
-> Mypy ignores diagnostics only in the generated `shared.contracts.generated` module; contract drift is checked separately. The untyped BullMQ and scikit-learn dependencies are each limited to a targeted missing-import override.
+> Mypy ignores diagnostics only in the generated `shared.contracts.generated` module; contract drift is checked separately. The untyped BullMQ, scikit-learn and onnxruntime dependencies are each limited to a targeted missing-import override.
 
 ---
 

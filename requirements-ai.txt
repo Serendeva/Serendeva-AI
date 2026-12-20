@@ -21,11 +21,8 @@ open3d==0.18.0                 # 3D mesh manipulation + .glb export
 # scikit-learn is now in requirements.txt (garment:process colours)
 webcolors==24.11.1             # hex code → colour name mapping
  
-# ── Phase 2 — FashionCLIP (install when ready for Phase 2) ──────────
-# torch==2.5.1                 # PyTorch — 800MB, install last
-# torchvision==0.20.1
-# transformers==4.47.1         # HuggingFace model hub
-# marqo                        # FashionCLIP wrapper by Marqo
+# ── FashionCLIP: now the garment classifier, in requirements.txt (onnxruntime + tokenizers; the ONNX
+# export needs no torch, torchvision or transformers) ──────────────────
  
 # ── Phase 2 — Background Removal (install when building SAM adapter) ─
 # segment-anything==1.0        # Meta SAM — requires torch above

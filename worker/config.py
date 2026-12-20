@@ -59,7 +59,7 @@ class Settings(BaseAppSettings):
     MODEL_WEIGHTS_DIR: str = "/opt/serendeva/weights"
 
     # Adapter selection — change this to switch AI phases
-    CLASSIFIER_ADAPTER: str = "claude"   # mock | claude | fashionclip | custom
+    CLASSIFIER_ADAPTER: str = "fashionclip"   # the local FashionCLIP classifier is the only adapter (no paid API)
 
 
 settings = Settings()
