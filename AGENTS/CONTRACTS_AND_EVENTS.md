@@ -37,7 +37,7 @@ The platform declares these in `packages/types/contracts.ts`; `JOB_SPECS` in `sh
 
 | Queue | Concurrency | Job type (= BullMQ job name) | Handler |
 |---|---|---|---|
-| `garment` | 2 | `garment:process` | pending |
+| `garment` | 2 | `garment:process` | registered (needs the model weights); first rig run pending |
 | `garment` | 2 | `garment:generate-3d` | pending |
 | `body` | 1 | `body:measure` | pending |
 | `avatar` | 1 | `avatar:generate` | pending |

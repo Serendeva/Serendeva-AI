@@ -78,8 +78,9 @@ weights are in neither git nor the image, so fetch them once:
 docker compose run --rm --build weights      # downloads into a Docker volume, checks the pinned SHA-256; repeating it only re-checks
 ```
 
-- **Skip it** if you do not work on garment jobs: `docker compose up` does not need the files, and the worker starts
-  without them.
+- **Do it before the first `docker compose up`**: the worker takes `garment:process` jobs, so without the files it
+  stops at start-up with an error that names the model. (It fetches U²-Netp too: the mount hides the copy baked into
+  the image.)
 - The worker mounts the volume **read-only** at `/opt/serendeva/weights`; the one-shot `weights` container is the only
   thing that writes to it. Wipe it with `docker volume rm serendeva-ai-model-weights`.
 - **Share a folder with native Python** (a Mac, or a fetch you already did): `python scripts/fetch_model_weights.py`

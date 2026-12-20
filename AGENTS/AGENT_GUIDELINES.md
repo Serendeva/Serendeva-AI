@@ -306,7 +306,7 @@ R2_ASSETS_SECRET_ACCESS_KEY=…
 ANTHROPIC_API_KEY=…                  # reserved, nothing calls it (no paid API)
 REPLICATE_API_TOKEN=…                # reserved, nothing calls it (no paid API)
 FIM_ADAPTER=in_process               # in_process | http (http has no adapter yet)
-CLASSIFIER_ADAPTER=fashionclip       # local; the only adapter that exists; not read until garment:process is registered
+CLASSIFIER_ADAPTER=fashionclip       # local; the only adapter that exists; read when the garment:process handler is wired
 SCORER_ADAPTER=rule                  # rule | mock (polyvore, custom: no adapter yet, stop startup)
 
 # Local model files (TECH_STACK.md §3.2)

@@ -46,14 +46,15 @@ services:
     volumes:
       # Read-only: the worker never downloads or changes model files (TECH_STACK.md §3.2). The default is the
       # named volume the `weights` service fills; MODEL_WEIGHTS_SOURCE=./weights shares the folder that
-      # native Python uses instead. The worker starts without the files; only a model that needs them does not.
+      # native Python uses instead. The worker needs the files: without them it stops at start-up, naming the model.
       - ${MODEL_WEIGHTS_SOURCE:-model_weights}:/opt/serendeva/weights:ro
     depends_on:
       redis:
         condition: service_healthy
 
-  # One-shot downloader for the local models (FashionCLIP, 606 MB): not part of `docker compose up`, because
-  # nothing needs the files until the garment handler is registered and the download is large.
+  # One-shot downloader for the local models (FashionCLIP 606 MB, U2-Netp 4.6 MB): not part of `docker compose up`
+  # because the download is large. The worker needs them now that it takes `garment:process` jobs, so run this once
+  # before the first `docker compose up`. It fetches U2-Netp too: the mount hides the copy baked into the image.
   #   docker compose run --rm --build weights
   # Safe to repeat: a file that is already there and matches its pinned SHA-256 is kept, an interrupted
   # download resumes, and a file that does not match is deleted and reported. Runs as root so the files

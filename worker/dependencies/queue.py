@@ -3,11 +3,15 @@
 Only job types with a real handler are registered, and only their queues are consumed. The platform
 keeps queueing the others, so they wait for a worker that can process them instead of receiving mock
 output (a fake classification would be written into a real wardrobe).
-Pending handlers: garment:process, garment:generate-3d, body:measure, avatar:generate,
-avatar:render-try-on, catalog:process (each needs a real adapter and the R2 object store).
+`garment:process` is registered with its real adapters: the R2 object store, U2-Netp (baked into the image) and
+FashionCLIP (weights in MODEL_WEIGHTS_DIR, `scripts/fetch_model_weights.py`). Without the weights the worker
+stops here, with a ConfigurationError, before it takes any job.
+Pending handlers: garment:generate-3d, body:measure, avatar:generate, avatar:render-try-on,
+catalog:process (each needs a real adapter).
 """
 from worker.adapters.fim_client.in_process_fim import InProcessFimRecommender
 from worker.config import settings
+from worker.dependencies.garment_process import get_garment_process_handler
 from worker.jobs.consumer import QueueConsumer
 from worker.jobs.dispatcher import JobDispatcher
 from worker.jobs.handler import JobHandler
@@ -23,7 +27,7 @@ def get_outfit_recommender() -> OutfitRecommenderPort:
 
 def get_job_handlers() -> list[JobHandler]:
     # The recommender reports its scorer's version to the platform for explainability (SRS NFR-28).
-    return [OutfitRecommendHandler(get_outfit_recommender())]
+    return [OutfitRecommendHandler(get_outfit_recommender()), get_garment_process_handler()]
 
 
 def get_queue_consumer() -> QueueConsumer:
