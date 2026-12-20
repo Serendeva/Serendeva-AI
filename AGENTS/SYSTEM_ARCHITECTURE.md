@@ -165,7 +165,7 @@ A queue is consumed only if at least one registered handler belongs to it. This 
 | Queue | Job types in the contract | Handler status |
 |---|---|---|
 | `outfit` | `outfit:recommend` | ✅ built (rule-based scorer, `modelVersion` `fim-rules-…`, `reasoning` from the scorer's factors) |
-| `garment` | `garment:process`, `garment:generate-3d` | ⏳ pending — needs R2 store + background removal + classifier |
+| `garment` | `garment:process`, `garment:generate-3d` | `garment:process`: registered, needs the model weights, first rig run pending; `garment:generate-3d`: pending |
 | `body` | `body:measure` | ⏳ pending — needs R2 store + MediaPipe + body fitter |
 | `avatar` | `avatar:generate`, `avatar:render-try-on` | ⏳ pending — needs R2 store + SMPL-X/mesh + try-on provider |
 | `catalog` *(Stage 2)* | `catalog:process` | ⏳ pending |

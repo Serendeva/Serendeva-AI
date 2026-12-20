@@ -12,8 +12,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from shared.contracts import parse_result
-from worker.dependencies.queue import get_job_handlers
+from worker.dependencies.queue import get_outfit_recommender
 from worker.jobs.dispatcher import JobDispatcher
+from worker.jobs.handlers.outfit_recommend import OutfitRecommendHandler
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = json.loads((ROOT / "tests/contracts/fixtures/outfit_job.json").read_text())
@@ -21,7 +22,9 @@ NOW = datetime(2026, 11, 5, 10, 0, tzinfo=UTC)
 
 
 def real_dispatcher() -> JobDispatcher:
-    return JobDispatcher(get_job_handlers(), worker_version="serendeva-ai@test", clock=lambda: NOW)
+    # The outfit handler with its real in-process recommender; the garment handler needs model weights.
+    handlers = [OutfitRecommendHandler(get_outfit_recommender())]
+    return JobDispatcher(handlers, worker_version="serendeva-ai@test", clock=lambda: NOW)
 
 
 async def run(payload: dict) -> dict:

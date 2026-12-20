@@ -1,0 +1,43 @@
+"""Wires the `garment:process` handler: the object store, the two local models and the imaging helper.
+
+The models are loaded here, once, when the consumer is built (TECH_STACK.md §3.2, rule 5), never per job. A
+missing or different weights file stops the worker at that moment with a `ConfigurationError` that names the
+model, so a worker that cannot classify never takes a garment job (the platform keeps it queued, and a
+fake classification is never written into a real wardrobe).
+"""
+from __future__ import annotations
+
+from shared.exceptions import ConfigurationError
+from worker.adapters.fashion_clip.fashion_clip_classifier import FashionClipClassifier, FashionClipModel
+from worker.adapters.pillow.pillow_imaging import PillowImaging
+from worker.adapters.u2netp.u2netp_background_remover import U2NetpBackgroundRemover
+from worker.config import settings
+from worker.dependencies.object_store import get_object_store
+from worker.jobs.handlers.garment_process import GarmentProcessHandler
+from worker.ports.outbound.background_remover import BackgroundRemoverPort
+from worker.ports.outbound.garment_classifier import GarmentClassifierPort
+from worker.ports.outbound.garment_imaging import GarmentImagingPort
+
+
+def get_background_remover() -> BackgroundRemoverPort:
+    return U2NetpBackgroundRemover.load(settings.MODEL_WEIGHTS_DIR)
+
+
+def get_garment_classifier() -> GarmentClassifierPort:
+    if settings.CLASSIFIER_ADAPTER != "fashionclip":
+        # Only the local FashionCLIP adapter exists (no paid API); say so instead of quietly using it.
+        raise ConfigurationError("CLASSIFIER_ADAPTER must be 'fashionclip': it is the only classifier adapter")
+    return FashionClipClassifier(FashionClipModel.load(settings.MODEL_WEIGHTS_DIR))
+
+
+def get_garment_imaging() -> GarmentImagingPort:
+    return PillowImaging()
+
+
+def get_garment_process_handler() -> GarmentProcessHandler:
+    return GarmentProcessHandler(
+        get_object_store(),
+        get_background_remover(),
+        get_garment_classifier(),
+        get_garment_imaging(),
+    )
