@@ -7,7 +7,7 @@ Séréndeva's own code is proprietary (`LICENSE`). It uses the software and mode
 | Model | Use | Status | Licence |
 |---|---|---|---|
 | **FashionCLIP** | garment classification | adapter in this repository | MIT |
-| **U2-Net** | background removal | planned | Apache-2.0 |
+| **U2-Net** (U²-Netp weights) | background removal | adapter in this repository | Apache-2.0 |
 | **MediaPipe** pose landmarks | body proportions for the avatar | planned (BL-109, version still to be chosen) | Apache-2.0 |
 
 Not in use, and not allowed for a commercial product: IDM-VTON (CC BY-NC-SA, non-commercial) is only a candidate for a later try-on provider.

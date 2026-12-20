@@ -6,6 +6,9 @@
     # on the server, into the folder the worker container mounts read-only:
     MODEL_WEIGHTS_DIR=/opt/serendeva/weights python scripts/fetch_model_weights.py
 
+    # one model only (the image build bakes the small U2-Netp this way, never the 606 MB FashionCLIP):
+    python scripts/fetch_model_weights.py --only u2netp
+
 A file already present with the right size and SHA-256 is kept. A download goes to ``<file>.part`` and
 resumes from there after an interruption (slow links); it is moved into place only once its SHA-256
 matches, so a broken download can never pass for the model. Prints model, file names and sizes only.
@@ -14,6 +17,7 @@ Exit code: 0 every file is in place and verified, 1 a download failed or did not
 """
 from __future__ import annotations
 
+import argparse
 import sys
 import urllib.request
 from collections.abc import Callable
@@ -25,10 +29,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))  # so `python scripts/fetch_model_weights.py` works from the repo root
 
 from worker.adapters.fashion_clip.weights import FASHION_CLIP  # noqa: E402
+from worker.adapters.u2netp.weights import U2NETP  # noqa: E402
 from worker.config import Settings  # noqa: E402
 from worker.utils.model_weights import ModelWeights, WeightsFile, matches  # noqa: E402
 
-MODELS: tuple[ModelWeights, ...] = (FASHION_CLIP,)
+MODELS: tuple[ModelWeights, ...] = (FASHION_CLIP, U2NETP)
 _CHUNK = 1024 * 1024
 
 
@@ -70,11 +75,16 @@ def fetch(file: WeightsFile, folder: Path, *, opener: Callable[..., Any] | None 
     return "downloaded"
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Download the pinned local model weights.")
+    parser.add_argument("--only", choices=[model.model for model in MODELS], help="fetch just this model")
+    arguments = parser.parse_args([] if argv is None else argv)  # never the caller's own sys.argv (tests)
+    selected = [model for model in MODELS if arguments.only in (None, model.model)]
+
     weights_dir = Path(Settings().MODEL_WEIGHTS_DIR)
     print(f"Model weights folder: {weights_dir}\n")
     failed = False
-    for model in MODELS:
+    for model in selected:
         for file in model.files:
             try:
                 outcome = fetch(file, model.folder(weights_dir))
@@ -87,4 +97,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

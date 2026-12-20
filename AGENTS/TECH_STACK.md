@@ -34,13 +34,13 @@ Why BullMQ and not something Python-native (Celery/RQ/Arq)? The queue is the **c
 
 | Capability | Library / model | Phase | Status |
 |---|---|---|---|
-| Clothing classification | **FashionCLIP 2.0, local** (ONNX export, `onnxruntime`; owner decision 2026-11-26, no paid API). Adapter in `worker/adapters/fashion_clip/` | 1 | adapter built; background remover missing, handler not registered |
+| Clothing classification | **FashionCLIP 2.0, local** (ONNX export, `onnxruntime`; owner decision 2026-11-26, no paid API). Adapter in `worker/adapters/fashion_clip/` | 1 | adapter built; handler not registered |
 | Body landmarks | **MediaPipe** `0.10.18` | 1 | adapter planned |
 | Image ops | **OpenCV (headless)** `4.10.0.84`, **Pillow** `11.0.0` | 1 | planned |
 | Mesh / `.glb` | **trimesh** (numpy only), a procedural mannequin; Open3D rejected (400 MB, and `0.18.0` has no Python 3.12 wheel) | 1 | planned, decided 2026-12-05 |
 | Colour extraction | **scikit-learn** `1.6.0` (K-Means), **webcolors** | 1 | planned |
 | Clothing embeddings | **FashionCLIP** (Marqo) | 2 | planned |
-| Background removal | **U²-Netp** (ONNX) run with `onnxruntime`, local, no `rembg`; **SAM** later | 1 (SAM: 2) | planned, decided 2026-12-05 |
+| Background removal | **U²-Netp** (ONNX) run with `onnxruntime`, local, no `rembg`; **SAM** later | 1 (SAM: 2) | adapter in `worker/adapters/u2netp/`, decided 2026-12-05; quality on real photos not checked |
 | Heavy ML runtime | **PyTorch**, torchvision, transformers | 2 | commented out |
 | 3D garment generation | **Replicate** (hosted) | 1–2 | planned |
 | Body model | **SMPL-X** | 2 | planned |
@@ -107,9 +107,13 @@ not a loader: each adapter loads its own model.
 | FashionCLIP 2.0 | `7e3ba62` (`7e3ba62ce16b379a1ab479346b66f192e76f51b7`) | `https://huggingface.co/patrickjohncyh/fashion-clip/resolve/<revision>/onnx/model.onnx` | `model.onnx` | 605,804,513 B | `dc4c724479e49d1da9598969125353113a341bd4fd5a1dbc7d528d3f1545bba9` | MIT | the garment classifier (BL-100, next pull request) |
 | FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/tokenizer.json` | `tokenizer.json` | 2,224,119 B | `f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd` | MIT | same |
 | FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/preprocessor_config.json` | `preprocessor_config.json` | 468 B | `5df7e578c37e907a431daf47fd592fc49fa50d23ed4c41285a0a34a58a9d2e06` | MIT | same |
+| U²-Netp | `309c846` (the file's SHA-256 prefix: the source has no revision) | `https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx` (a GitHub release asset of the `rembg` project that republishes the U-2-Net weights; only the file is used, not the package) | `u2netp.onnx` | 4,574,861 B | `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8` | Apache-2.0 per the U-2-Net repository; not checked against this copy | background removal (`worker/adapters/u2netp/`, BL-099) |
 
 FashionCLIP is **mounted, not baked** (rule 6): at 606 MB it would more than double the image.
 `scripts/fetch_model_weights.py` downloads it (resumable, SHA-256 checked before the file is moved into place).
+U²-Netp is **baked** (rule 3): `Dockerfile.worker` runs `python scripts/fetch_model_weights.py --only u2netp`, so a changed or
+truncated file fails the build. If the weights folder is also mounted over `MODEL_WEIGHTS_DIR`, the mount hides the baked copy, so
+the fetch script (without `--only`) puts U²-Netp in the mounted folder too.
 
 ---
 
