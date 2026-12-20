@@ -60,7 +60,11 @@ async def test_object_store_refuses_keys_outside_its_scoped_prefixes(key: str) -
 async def test_object_store_allows_the_documented_prefixes() -> None:
     fake = FakeS3()
     store = R2ObjectStore(fake, "bucket")
-    for key in ("users/usr_1/garments/gar_1/processed.png", "vendors/v/catalog/c/thumb.webp", "tmp/body-photos/u/j/front.jpg"):
+    for key in (
+        "users/usr_1/garments/gar_1/processed.png",
+        "vendors/v/catalog/c/thumb.webp",
+        "tmp/body-photos/u/j/front.jpg",
+    ):
         await store.put_bytes(key, b"x", "image/png")
         await store.delete(key)
     assert len(fake.calls) == 6

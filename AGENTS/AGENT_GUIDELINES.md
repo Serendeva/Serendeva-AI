@@ -92,7 +92,7 @@ These exist because real defects were found only by running the system: a pinned
 - **NEVER** "fix" a flaky test by re-running it, adding a retry, or lengthening a sleep. Find the race and wait for the actual condition.
 
 **Verify before you claim**
-- Run the checks in `TESTING_AND_VERIFICATION.md` §2 before saying work is done: `python scripts/generate_contract_models.py --check` and `python -m pytest`. **On Python 3.12** — the version we deploy. The pinned dependencies do not install on other versions (for example pydantic-core has no wheel for 3.14); do not loosen pins to make a laptop work, run the tests in `python:3.12-slim` (§2 there shows the command).
+- Run the checks in `TESTING_AND_VERIFICATION.md` §2 before saying work is done: `ruff check .`, `mypy worker fim`, `python scripts/generate_contract_models.py --check` and `python -m pytest`. **On Python 3.12** — the version we deploy. The pinned dependencies do not install on other versions (for example pydantic-core has no wheel for 3.14); do not loosen pins to make a laptop work, run the checks in `python:3.12-slim` (§2 there shows the command).
 - Passing unit tests prove the code they exercise. They do **not** prove the worker talks to the platform. For anything that touches the queue protocol, run the integration rig (`TESTING_AND_VERIFICATION.md` §4) against a real Redis and the real API.
 - If you did not run something (real R2, the platform callback, retries on real Redis, a real model), say so in the PR under **Not verified**. **NEVER** imply a check you did not do.
 - A new test must be seen to **fail without the change**. A test that cannot fail is documentation.
@@ -303,11 +303,15 @@ R2_ASSETS_ACCESS_KEY_ID=…            # read-only, and different from R2_ACCESS
 R2_ASSETS_SECRET_ACCESS_KEY=…
 
 # Providers and adapter selection
-ANTHROPIC_API_KEY=…
-REPLICATE_API_TOKEN=…
+ANTHROPIC_API_KEY=…                  # reserved, nothing calls it (no paid API)
+REPLICATE_API_TOKEN=…                # reserved, nothing calls it (no paid API)
 FIM_ADAPTER=in_process               # in_process | http (http has no adapter yet)
-CLASSIFIER_ADAPTER=claude            # mock | claude | fashionclip | custom
+CLASSIFIER_ADAPTER=fashionclip       # local; the only adapter that exists; read when the garment:process handler is wired
 SCORER_ADAPTER=rule                  # rule | mock (polyvore, custom: no adapter yet, stop startup)
+
+# Local model files (TECH_STACK.md §3.2)
+MODEL_WEIGHTS_DIR=/opt/serendeva/weights   # <dir>/<model>/<version>/<file>; read-only mount in containers
+MODEL_WEIGHTS_SOURCE=                # Docker Compose only: host folder or volume mounted there (default: named volume)
 ```
 
 Queue **names** are not configuration: they are fixed by the contract.

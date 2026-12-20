@@ -12,7 +12,7 @@ This module has no BullMQ import; the consumer maps its outcomes onto BullMQ.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from shared.contracts import (
@@ -57,7 +57,7 @@ class JobDispatcher:
         handlers: list[JobHandler],
         *,
         worker_version: str,
-        clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._handlers: dict[str, JobHandler] = {h.job_type: h for h in handlers}
         self._worker_version = worker_version

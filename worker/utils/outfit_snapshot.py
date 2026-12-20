@@ -48,7 +48,7 @@ def _timestamp(value: Any) -> datetime | None:  # noqa: ANN401
 
 def _garment(raw: Mapping[str, Any], categories: Collection[str]) -> GarmentSnapshot | None:
     garment_id, category = _text(raw.get("id")), raw.get("category")
-    if garment_id is None or category not in categories:
+    if garment_id is None or not isinstance(category, str) or category not in categories:
         return None
     return GarmentSnapshot(
         id=garment_id,

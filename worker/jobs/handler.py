@@ -10,7 +10,7 @@ from shared.contracts import ParsedJob
 class JobHandler(Protocol):
     job_type: str
 
-    async def handle(self, job: ParsedJob) -> BaseModel | dict:
+    async def handle(self, job: ParsedJob) -> BaseModel | dict[str, object]:
         """Return the job type's result (see CONTRACTS_AND_EVENTS.md §3).
 
         Raise `shared.exceptions.JobFailedError` for a failure the platform should see with a contract

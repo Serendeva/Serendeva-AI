@@ -30,10 +30,8 @@ class Settings(BaseAppSettings):
     R2_ASSETS_ACCESS_KEY_ID: str = ""
     R2_ASSETS_SECRET_ACCESS_KEY: str = ""
 
-    # Claude API (Phase 1)
+    # Hosted providers: reserved, nothing calls them. The owner chose local models and no paid API (PROGRESS.md).
     ANTHROPIC_API_KEY: str = ""
-
-    # Replicate API (Phase 1 — IDM-VTON)
     REPLICATE_API_TOKEN: str = ""
 
     R2_REGION: str = "auto"
@@ -54,8 +52,12 @@ class Settings(BaseAppSettings):
     FIM_ADAPTER: str = "in_process"
     FIM_SERVICE_URL: str = "http://localhost:8001"
 
+    # Local model files (TECH_STACK.md §3.2): ${MODEL_WEIGHTS_DIR}/<model>/<version>/<file>. In containers a
+    # read-only mount; on a Mac point it at the repo's git-ignored weights/ folder.
+    MODEL_WEIGHTS_DIR: str = "/opt/serendeva/weights"
+
     # Adapter selection — change this to switch AI phases
-    CLASSIFIER_ADAPTER: str = "claude"   # mock | claude | fashionclip | custom
+    CLASSIFIER_ADAPTER: str = "fashionclip"   # the local FashionCLIP classifier is the only adapter (no paid API)
 
 
 settings = Settings()

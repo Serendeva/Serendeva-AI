@@ -57,7 +57,7 @@ class OutfitRecommendHandler:
             })
         return self._result(outfits)
 
-    def _result(self, outfits: list[dict]) -> OutfitRecommendResult:
+    def _result(self, outfits: list[dict[str, object]]) -> OutfitRecommendResult:
         return OutfitRecommendResult.model_validate(
             {"outfits": outfits, "modelVersion": self._recommender.model_version}
         )

@@ -17,7 +17,9 @@
 | Generator drift | `python scripts/generate_contract_models.py --check` | schema + `source.json` | `generated.py` matches the pinned schema |
 | **Integration rig** | §4 | Docker, Postgres, Redis, the real API | The protocol works across the boundary |
 
-Current count: **108 tests** (all passing on Python 3.12 inside `python:3.12-slim`).
+Current count: **299 passed, 11 skipped, 1 xfailed** on Python 3.12.16 (verified 2026-12-09).
+
+Ruff checks the selected lint rules (`E`, `F`, `I`, `B`, `UP`) at a 120-character limit. Mypy runs in strict mode over `worker/` and `fim/`; the generated contract module is checked through the generator drift command instead.
 
 ---
 
@@ -29,6 +31,8 @@ The deploy image is Python 3.12 and the pins do not install on much newer interp
 # from the AI repo root
 docker run --rm -v "$PWD":/app -w /app python:3.12-slim bash -lc '
   pip install -q -r requirements.txt -r requirements-dev.txt &&
+  ruff check . &&
+  mypy worker fim &&
   python scripts/generate_contract_models.py --check &&
   python -m pytest -q
 '
@@ -39,6 +43,8 @@ A local 3.12 virtualenv is equivalent:
 ```bash
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
+ruff check .
+mypy worker fim
 python scripts/generate_contract_models.py --check
 python -m pytest -q
 ```
@@ -146,7 +152,8 @@ Not yet exercised on real Redis (listed under **Not verified** in `PROGRESS.md`)
 
 ## 5. Definition of Done
 
-- [ ] Contract check and full suite pass on Python 3.12
+- [x] Ruff and mypy pass on Python 3.12
+- [x] Contract check and full suite pass on Python 3.12
 - [ ] New tests were seen failing without the change
 - [ ] If the queue protocol, retries, R2 or callback changed: the integration rig was run, or the PR says plainly that it was not
 - [ ] **Verified / Not verified** written in the PR, specific enough to repeat

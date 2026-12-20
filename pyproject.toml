@@ -1,0 +1,39 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["shared/contracts/generated.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI dependency declarations are immutable and are evaluated when routes are registered.
+extend-immutable-calls = ["fastapi.Depends"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["worker", "fim"]
+strict = true
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["shared.contracts.generated"]
+# Generator output is validated by scripts/generate_contract_models.py --check.
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = ["bullmq", "bullmq.*"]
+# The pinned BullMQ Python package does not publish type information.
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime"]
+# The pinned onnxruntime does not publish type information (PEP 561 marker or stubs). Only the FashionCLIP
+# adapter imports it, lazily, and its outputs are converted to typed numpy arrays right away.
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*"]
+# The pinned scikit-learn does not publish type information (PEP 561 marker or stubs). Only the imaging
+# adapter's K-Means uses it, and the result is converted to typed values at that boundary.
+ignore_missing_imports = true

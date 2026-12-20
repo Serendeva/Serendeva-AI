@@ -3,10 +3,13 @@
 # Base matches the deploy target in SYSTEM_ARCHITECTURE.md (python:3.12-slim, CPU-only at MVP).
 FROM python:3.12-slim AS base
 
+# ORT_DISABLE_TELEMETRY: onnxruntime (garment classifier) would otherwise start its usage telemetry;
+# nothing leaves the worker.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    ORT_DISABLE_TELEMETRY=1
 
 WORKDIR /app
 
@@ -22,6 +25,12 @@ COPY shared ./shared
 COPY worker ./worker
 # The worker may call the FIM in-process (FIM_ADAPTER=in_process), so the package ships in this image.
 COPY fim ./fim
+# U2-Netp (background removal) is 4.6 MB, so it is baked into the image and checked against its pinned SHA-256 in
+# the same step (TECH_STACK.md §3.2, rules 3 and 6). FashionCLIP (606 MB) is mounted instead, not baked. The same
+# script is what the one-shot `weights` service runs to fill that mount (`docker compose run --rm weights`); the
+# worker itself never downloads anything.
+COPY scripts/fetch_model_weights.py ./scripts/fetch_model_weights.py
+RUN python scripts/fetch_model_weights.py --only u2netp
 
 # Run unprivileged: the worker holds scoped R2 credentials and nothing else.
 RUN useradd --system --uid 10001 --no-create-home serendeva
