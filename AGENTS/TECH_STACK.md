@@ -59,10 +59,10 @@ The phase plan (`architecture.md` §"three phases") is: **Phase 1** — managed 
 
 ### 3.2 Model weights and hosted models (policy)
 
-This is the authoritative policy for every model the worker uses (G7). **No local model is chosen yet**: the
-manifest below stays empty until the first one is, together with its adapter (open owner decisions:
-background-removal provider, avatar mesh method; `HANDLER_GUIDE.md` §5). It describes rules, not a loader:
-each adapter loads its own model.
+This is the authoritative policy for every model the worker uses (G7). The first local model is FashionCLIP
+(garment classifier, owner decision 2026-11-26; `docs/decisions/0001-phase-1-providers-and-dependencies.md`);
+the other models are added to the manifest below with their adapters (`HANDLER_GUIDE.md` §5). It describes rules,
+not a loader: each adapter loads its own model.
 
 **Two kinds of model, handled differently:**
 
@@ -85,8 +85,8 @@ each adapter loads its own model.
    changed or truncated file fails the build. At startup the adapter checks that the file is present before its
    handler is registered.
 4. **Location.** `${MODEL_WEIGHTS_DIR}/<model>/<version>/<file>`, default `/opt/serendeva/weights`, owned by root,
-   read-only, readable by the unprivileged runtime user (uid 10001). `MODEL_WEIGHTS_DIR` is added to the settings
-   with the first local model, not before.
+   read-only, readable by the unprivileged runtime user (uid 10001). `MODEL_WEIGHTS_DIR` is a worker setting
+   (`worker/config.py`, `.env.example`).
 5. **Provisioning.** Weights are on disk before the consumer takes a job. A model is loaded once, when its handler
    is wired in `dependencies/`, and reused; never per job, never per request. The running worker downloads
    nothing, so a cold start never depends on a third party being up.
@@ -100,11 +100,16 @@ each adapter loads its own model.
 9. **Updating.** A new version is a new directory, a new manifest row and a new `modelVersion`. Never overwrite a
    file in place: results must stay traceable to the exact weights that produced them.
 
-**Manifest of local weights** (empty: no local model is in use)
+**Manifest of local weights** (the same values live in code: `worker/adapters/fashion_clip/weights.py`)
 
 | Model | Version / revision | Source URL | File | Size | SHA-256 | Licence | Adapter |
 |---|---|---|---|---|---|---|---|
-| none yet | | | | | | | |
+| FashionCLIP 2.0 | `7e3ba62` (`7e3ba62ce16b379a1ab479346b66f192e76f51b7`) | `https://huggingface.co/patrickjohncyh/fashion-clip/resolve/<revision>/onnx/model.onnx` | `model.onnx` | 605,804,513 B | `dc4c724479e49d1da9598969125353113a341bd4fd5a1dbc7d528d3f1545bba9` | MIT | the garment classifier (BL-100, next pull request) |
+| FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/tokenizer.json` | `tokenizer.json` | 2,224,119 B | `f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd` | MIT | same |
+| FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/preprocessor_config.json` | `preprocessor_config.json` | 468 B | `5df7e578c37e907a431daf47fd592fc49fa50d23ed4c41285a0a34a58a9d2e06` | MIT | same |
+
+FashionCLIP is **mounted, not baked** (rule 6): at 606 MB it would more than double the image.
+`scripts/fetch_model_weights.py` downloads it (resumable, SHA-256 checked before the file is moved into place).
 
 ---
 
