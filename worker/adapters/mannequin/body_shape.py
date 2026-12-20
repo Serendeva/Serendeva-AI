@@ -241,12 +241,12 @@ def _arms(shape: BodyShape) -> list[tuple[np.ndarray, np.ndarray]]:
     angle = math.radians(10.0)  # the arms hang a little away from the body, as on a shop mannequin
     parts = []
     for side in (-1.0, 1.0):
-        shoulder = np.array([side * (shape.shoulder_width / 2 - 1.0), 0.80 * h, 0.0])
+        shoulder = np.array([side * (shape.shoulder_width / 2 - 2.5), 0.812 * h, 0.0])  # tucked under the shoulder line
         direction = np.array([side * math.sin(angle), -math.cos(angle), 0.0])
         t = np.array([0.0, 0.25, 0.53, 0.80, 1.0])
         centres = shoulder + t[:, None] * shape.arm_length * direction
         centres[:, 2] += np.array([0.0, 0.005, 0.015, 0.010, 0.005]) * h
-        radius = 0.027 * h * np.array([1.0, 0.92, 0.78, 0.66, 0.46])
+        radius = 0.027 * h * np.array([1.15, 0.95, 0.78, 0.66, 0.46])
         parts.append(_loft(centres, radius, radius * 0.95))
         wrist = centres[-1]
         hand = wrist + np.array([0.0, 0.03, 0.06, 0.085])[:, None] * h * direction
