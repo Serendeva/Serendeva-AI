@@ -59,7 +59,6 @@ HIPS_PER_HIP_JOINT_WIDTH = 3.3
 WAIST_PER_CHEST_AND_HIPS = 0.85
 # The average circumferences, as fractions of the height, that the estimates above are pulled towards (the mannequin's
 # own defaults, ``body_shape.py``). ESTIMATE_WEIGHT is how much of the final value is the photo's estimate.
-# defaults, ``body_shape.py``). ESTIMATE_WEIGHT is how much of the final value is the photo's estimate.
 AVERAGE_CHEST, AVERAGE_WAIST, AVERAGE_HIPS = 0.55, 0.46, 0.56
 ESTIMATE_WEIGHT = 0.5
 DEFAULT_HEIGHT_CM = 170.0
