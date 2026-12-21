@@ -40,7 +40,7 @@ Why BullMQ and not something Python-native (Celery/RQ/Arq)? The queue is the **c
 | Mesh / `.glb` | **trimesh** `5.2.5` (numpy only), a procedural mannequin; Open3D rejected (400 MB, and `0.18.0` has no Python 3.12 wheel) | 1 | adapter in `worker/adapters/mannequin/` (BL-110) |
 | Colour extraction | **scikit-learn** `1.6.0` (K-Means), **webcolors** | 1 | planned |
 | Clothing embeddings | **FashionCLIP** (Marqo) | 2 | planned |
-| Background removal | **U²-Netp** (ONNX) run with `onnxruntime`, local, no `rembg`; **SAM** later | 1 (SAM: 2) | adapter in `worker/adapters/u2netp/`, decided 2026-12-05; quality on real photos not checked |
+| Background removal | **BiRefNet 512** (ONNX) run with `onnxruntime`, local, no `rembg` (decision 0003); **U²-Netp** kept as the fallback (`BACKGROUND_REMOVER_ADAPTER=u2netp`); a garment segmenter for people wearing the garment later | 1 | adapters in `worker/adapters/birefnet/` and `worker/adapters/u2netp/`; compared on 100 real photos (decision 0003); not measured on the deploy server |
 | Heavy ML runtime | **PyTorch**, torchvision, transformers | 2 | commented out |
 | 3D garment generation | **Replicate** (hosted) | 1–2 | planned |
 | Body model | **SMPL-X** | 2 | planned |
@@ -111,9 +111,10 @@ not a loader: each adapter loads its own model.
 | FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/tokenizer.json` | `tokenizer.json` | 2,224,119 B | `f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd` | MIT | same |
 | FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/preprocessor_config.json` | `preprocessor_config.json` | 468 B | `5df7e578c37e907a431daf47fd592fc49fa50d23ed4c41285a0a34a58a9d2e06` | MIT | same |
 | U²-Netp | `309c846` (the file's SHA-256 prefix: the source has no revision) | `https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx` (a GitHub release asset of the `rembg` project that republishes the U-2-Net weights; only the file is used, not the package) | `u2netp.onnx` | 4,574,861 B | `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8` | Apache-2.0 per the U-2-Net repository; not checked against this copy | background removal (`worker/adapters/u2netp/`, BL-099) |
+| BiRefNet 512 (`ZhengPeng7/BiRefNet_512x512`, ONNX export, fp32) | `b0b30af` (`b0b30aff33d009f6bcd7dacdc3cdcf2f8f42175b`) | `https://huggingface.co/onnx-community/BiRefNet_512x512-ONNX/resolve/<revision>/onnx/model.onnx` | `model.onnx` | 940,413,603 B | `617a11ca04cb13a2817bfad605969b4a9a040fceedbaaa46348a3957f0f6c254` (Hugging Face's own) | MIT | background removal, the default (`worker/adapters/birefnet/`, decision 0003) |
 | MediaPipe pose landmarker (`lite`, float16, v1) | `lite-float16-1` (the version is in the URL; the source has no revision) | `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task` | `pose_landmarker_lite.task` | 5,777,746 B | `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a` | Apache-2.0 expected; **not checked** (model card not read) | the body-photo flow of `avatar:generate` (BL-109) |
 
-FashionCLIP is **mounted, not baked** (rule 6): at 606 MB it would more than double the image.
+FashionCLIP and BiRefNet are **mounted, not baked** (rule 6): at 606 MB and 940 MB they would more than double the image.
 `scripts/fetch_model_weights.py` downloads it (resumable, SHA-256 checked before the file is moved into place).
 U²-Netp is **baked** (rule 3): `Dockerfile.worker` runs `python scripts/fetch_model_weights.py --only u2netp`, so a changed or
 truncated file fails the build. If the weights folder is also mounted over `MODEL_WEIGHTS_DIR`, the mount hides the baked copy, so

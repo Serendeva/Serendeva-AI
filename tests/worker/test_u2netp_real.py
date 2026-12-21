@@ -16,8 +16,9 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from worker.adapters.u2netp.u2netp_background_remover import U2NetpBackgroundRemover, foreground_share
+from worker.adapters.u2netp.u2netp_background_remover import U2NetpBackgroundRemover
 from worker.adapters.u2netp.weights import U2NETP
+from worker.utils.cutout import foreground_share
 
 WEIGHTS_DIR = os.environ.get("MODEL_WEIGHTS_DIR", "")
 _FOLDER = U2NETP.folder(WEIGHTS_DIR) if WEIGHTS_DIR else None

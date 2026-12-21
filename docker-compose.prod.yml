@@ -26,10 +26,12 @@ services:
       R2_ASSETS_SECRET_ACCESS_KEY: ${R2_ASSETS_SECRET_ACCESS_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       REPLICATE_API_TOKEN: ${REPLICATE_API_TOKEN:-}
+      # birefnet (decision 0003, about 3.5 GB) | u2netp (the small fallback if the box cannot spare that)
+      BACKGROUND_REMOVER_ADAPTER: ${BACKGROUND_REMOVER_ADAPTER:-birefnet}
     volumes:
       # Local model files (TECH_STACK.md §3.2), read-only. Fill the host folder once, before the first deploy that
       # needs a model:  MODEL_WEIGHTS_DIR=/opt/serendeva/weights python scripts/fetch_model_weights.py
-      # (no --only: the mount hides the U2-Netp copy baked into the image, so it must hold both models)
+      # (no --only: the mount hides the U2-Netp copy baked into the image, so it must hold every model, BiRefNet too)
       - /opt/serendeva/weights:/opt/serendeva/weights:ro
     # No published ports: Droplet B takes no inbound app traffic (SECURITY.md §6.2). The worker only
     # makes outbound connections (Upstash, R2, the API callback); its healthcheck runs inside the container.

@@ -3,8 +3,9 @@
 Only job types with a real handler are registered, and only their queues are consumed. The platform
 keeps queueing the others, so they wait for a worker that can process them instead of receiving mock
 output (a fake classification would be written into a real wardrobe).
-`garment:process` is registered with its real adapters: the R2 object store, U2-Netp (baked into the image) and
-FashionCLIP (weights in MODEL_WEIGHTS_DIR, `scripts/fetch_model_weights.py`). Without the weights the worker
+`garment:process` is registered with its real adapters: the R2 object store, BiRefNet (decision 0003; U2-Netp, baked
+into the image, with BACKGROUND_REMOVER_ADAPTER=u2netp) and FashionCLIP (weights in MODEL_WEIGHTS_DIR,
+`scripts/fetch_model_weights.py`). Without the weights the worker
 stops here, with a ConfigurationError, before it takes any job.
 `avatar:generate` is registered with the procedural mannequin, its thumbnail renderer and MediaPipe's pose landmarker
 (pinned model file in MODEL_WEIGHTS_DIR, mediapipe installed by ``INSTALL_AI=true``). It shares the `avatar` queue with

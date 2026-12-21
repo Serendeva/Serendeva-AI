@@ -307,6 +307,7 @@ ANTHROPIC_API_KEY=…                  # reserved, nothing calls it (no paid API
 REPLICATE_API_TOKEN=…                # reserved, nothing calls it (no paid API)
 FIM_ADAPTER=in_process               # in_process | http (http has no adapter yet)
 CLASSIFIER_ADAPTER=fashionclip       # local; the only adapter that exists; read when the garment:process handler is wired
+BACKGROUND_REMOVER_ADAPTER=birefnet  # birefnet (decision 0003, ~3.5 GB) | u2netp (small fallback)
 SCORER_ADAPTER=rule                  # rule | mock (polyvore, custom: no adapter yet, stop startup)
 
 # Local model files (TECH_STACK.md §3.2)

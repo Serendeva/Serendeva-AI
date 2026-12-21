@@ -4,10 +4,10 @@ Decision 0001: no ``rembg`` package, no hosted service, no photo leaves the cont
 published one for this model: scale the photo to 320 x 320, normalise it, run the network, read its fused
 saliency map, scale that back to the photo's size and use it as the alpha channel.
 
-The mask arithmetic is in small pure functions (``normalise_mask``, ``to_alpha``, ``foreground_share``) so it
-is tested without the model. The decode, inference and encode work is CPU-bound, so the public coroutine
-hands it to ``run_blocking``; running it on the event loop would stall BullMQ lock renewal and get jobs
-processed twice.
+The mask arithmetic is in small pure functions (``normalise_mask``, ``to_alpha``) so it is tested without the
+model; reading the photo and writing the PNG are shared with the BiRefNet adapter (``worker/utils/cutout.py``).
+The decode, inference and encode work is CPU-bound, so the public coroutine hands it to ``run_blocking``;
+running it on the event loop would stall BullMQ lock renewal and get jobs processed twice.
 
 Failure mapping (``BackgroundRemoverPort``): a photo that cannot be decoded, is too large, or holds no
 garment at all raises ``BackgroundRemovalError``. A wrong or missing weights file is a ``ConfigurationError``
@@ -15,22 +15,19 @@ when the adapter is built, before any job is taken.
 """
 from __future__ import annotations
 
-import io
 import os
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image
 
-from shared.exceptions import BackgroundRemovalError
 from worker.adapters.u2netp.weights import U2NETP
 from worker.utils.blocking import run_blocking
+from worker.utils.cutout import MAX_PIXELS, MIN_FOREGROUND_SHARE, decode_photo, encode_cutout
 from worker.utils.model_weights import verify
 
-# A photo is the customer's own upload (up to the platform's 10 MB), so this only stops a decompression bomb.
-MAX_PIXELS = 50_000_000
 INPUT_SIDE = 320  # the network's input size
 _MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)  # ImageNet statistics, as the model was trained
 _STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
@@ -38,9 +35,6 @@ _STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 # Saliency below LOW is background, above HIGH is garment, and the band between is the soft edge.
 _LOW = 0.1
 _HIGH = 0.9
-_VISIBLE = 128  # alpha at least this opaque counts as garment when its area is measured
-# Less garment than this is no garment: a blank wall, a photo of the floor.
-MIN_FOREGROUND_SHARE = 0.005
 
 
 def preprocess(image: Image.Image) -> NDArray[np.float32]:
@@ -69,40 +63,15 @@ def to_alpha(mask: NDArray[np.float64]) -> NDArray[np.uint8]:
     return np.asarray(np.rint(ramp * 255.0), dtype=np.uint8)
 
 
-def foreground_share(alpha: NDArray[np.uint8]) -> float:
-    """The part of the picture that is garment, 0..1."""
-    return float(np.count_nonzero(alpha >= _VISIBLE)) / float(alpha.size)
-
-
-def _decode(photo: bytes) -> Image.Image:
-    """Open the photo upright and in RGB, turning anything unreadable into the failure the platform understands."""
-    try:
-        image = Image.open(io.BytesIO(photo))
-        if image.width * image.height > MAX_PIXELS:  # header only; nothing is decoded yet
-            raise BackgroundRemovalError("The photo is too large to process")
-        return (ImageOps.exif_transpose(image) or image).convert("RGB")
-    except BackgroundRemovalError:
-        raise
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as error:
-        raise BackgroundRemovalError("The photo could not be read") from error
-
-
 def cut_out(session: Any, photo: bytes) -> bytes:
     """Photo bytes in, a PNG with the garment opaque and the rest transparent out. Blocking."""
-    image = _decode(photo)
+    image = decode_photo(photo, max_pixels=MAX_PIXELS)  # this module's name, so a test can lower the limit
     input_name = session.get_inputs()[0].name
     (fused, *_) = session.run(None, {input_name: preprocess(image)})  # the first output is the fused map
     mask = normalise_mask(np.asarray(fused)[0, 0])
     small = Image.fromarray(np.rint(mask * 255.0).astype(np.uint8), mode="L")
     full = np.asarray(small.resize(image.size, Image.Resampling.LANCZOS), dtype=np.float64) / 255.0
-    alpha = to_alpha(full)
-    if foreground_share(alpha) < MIN_FOREGROUND_SHARE:
-        raise BackgroundRemovalError("No garment could be found in the photo")
-    result = image.convert("RGBA")
-    result.putalpha(Image.fromarray(alpha, mode="L"))
-    buffer = io.BytesIO()
-    result.save(buffer, format="PNG")  # no EXIF or ICC profile is carried over
-    return buffer.getvalue()
+    return encode_cutout(image, to_alpha(full), min_share=MIN_FOREGROUND_SHARE)
 
 
 class U2NetpBackgroundRemover:
