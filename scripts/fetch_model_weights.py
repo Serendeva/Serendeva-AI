@@ -6,7 +6,8 @@
     # on the server, into the folder the worker container mounts read-only:
     MODEL_WEIGHTS_DIR=/opt/serendeva/weights python scripts/fetch_model_weights.py
 
-    # one model only (the image build bakes the small U2-Netp this way, never the 606 MB FashionCLIP):
+    # one model only (the image build bakes the small U2-Netp this way, never the large mounted models:
+    # FashionCLIP 606 MB, BiRefNet 940 MB):
     python scripts/fetch_model_weights.py --only u2netp
 
 A file already present with the right size and SHA-256 is kept. A download goes to ``<file>.part`` and
@@ -28,13 +29,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))  # so `python scripts/fetch_model_weights.py` works from the repo root
 
+from worker.adapters.birefnet.weights import BIREFNET_512  # noqa: E402
 from worker.adapters.fashion_clip.weights import FASHION_CLIP  # noqa: E402
 from worker.adapters.mediapipe.weights import POSE_LANDMARKER  # noqa: E402
 from worker.adapters.u2netp.weights import U2NETP  # noqa: E402
 from worker.config import Settings  # noqa: E402
 from worker.utils.model_weights import ModelWeights, WeightsFile, matches  # noqa: E402
 
-MODELS: tuple[ModelWeights, ...] = (FASHION_CLIP, POSE_LANDMARKER, U2NETP)
+MODELS: tuple[ModelWeights, ...] = (FASHION_CLIP, POSE_LANDMARKER, U2NETP, BIREFNET_512)
 _CHUNK = 1024 * 1024
 
 

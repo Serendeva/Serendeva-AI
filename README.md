@@ -79,8 +79,8 @@ docker compose run --rm --build weights      # downloads into a Docker volume, c
 ```
 
 - **Do it before the first `docker compose up`**: the worker takes `garment:process` jobs, so without the files it
-  stops at start-up with an error that names the model. (It fetches U²-Netp too: the mount hides the copy baked into
-  the image.)
+  stops at start-up with an error that names the model. The download is about 1.6 GB (FashionCLIP and BiRefNet, the
+  background remover of decision 0003). (It fetches U²-Netp too: the mount hides the copy baked into the image.)
 - The worker mounts the volume **read-only** at `/opt/serendeva/weights`; the one-shot `weights` container is the only
   thing that writes to it. Wipe it with `docker volume rm serendeva-ai-model-weights`.
 - **Share a folder with native Python** (a Mac, or a fetch you already did): `python scripts/fetch_model_weights.py`

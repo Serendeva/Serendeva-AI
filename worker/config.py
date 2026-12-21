@@ -58,6 +58,8 @@ class Settings(BaseAppSettings):
 
     # Adapter selection — change this to switch AI phases
     CLASSIFIER_ADAPTER: str = "fashionclip"   # the local FashionCLIP classifier is the only adapter (no paid API)
+    # birefnet (decision 0003: needs about 3.5 GB) | u2netp (the small fallback for a box without it)
+    BACKGROUND_REMOVER_ADAPTER: str = "birefnet"
 
 
 settings = Settings()

@@ -34,7 +34,8 @@ COPY worker ./worker
 # The worker may call the FIM in-process (FIM_ADAPTER=in_process), so the package ships in this image.
 COPY fim ./fim
 # U2-Netp (background removal) is 4.6 MB, so it is baked into the image and checked against its pinned SHA-256 in
-# the same step (TECH_STACK.md §3.2, rules 3 and 6). FashionCLIP (606 MB) is mounted instead, not baked. The same
+# the same step (TECH_STACK.md §3.2, rules 3 and 6). FashionCLIP (606 MB) and BiRefNet (940 MB, the default remover,
+# decision 0003) are mounted instead, not baked. The same
 # script is what the one-shot `weights` service runs to fill that mount (`docker compose run --rm weights`); the
 # worker itself never downloads anything.
 COPY scripts/fetch_model_weights.py ./scripts/fetch_model_weights.py
