@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import importlib.util
 import io
 import re
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from shared.exceptions import ConfigurationError
+from worker.adapters.birefnet.weights import BIREFNET_512
 from worker.adapters.fashion_clip.weights import FASHION_CLIP
 from worker.utils.model_weights import ModelWeights, WeightsFile, verify
 
@@ -60,6 +62,44 @@ def test_fashion_clip_is_pinned_to_a_commit_and_to_its_published_hash() -> None:
         assert re.fullmatch(r"[0-9a-f]{64}", file.sha256) and file.size > 0
     # Hugging Face's own SHA-256 for model.onnx at that revision
     assert FASHION_CLIP.files[0].sha256 == "dc4c724479e49d1da9598969125353113a341bd4fd5a1dbc7d528d3f1545bba9"
+
+
+def test_birefnet_is_pinned_to_a_commit_and_to_its_published_hash() -> None:
+    assert BIREFNET_512.label == "birefnet-512@b0b30af"
+    (file,) = BIREFNET_512.files
+    assert file.name == "model.onnx"
+    assert re.search(r"/resolve/[0-9a-f]{40}/onnx/model\.onnx$", file.url), file.url  # never a branch like main
+    # Hugging Face's own SHA-256 and size for onnx/model.onnx at that revision
+    assert file.sha256 == "617a11ca04cb13a2817bfad605969b4a9a040fceedbaaa46348a3957f0f6c254"
+    assert file.size == 940_413_603
+
+
+def _every_pinned_model() -> list[ModelWeights]:
+    """Every ``ModelWeights`` declared in a ``worker/adapters/<name>/weights.py``, found by import, not by a list."""
+    found = []
+    for path in sorted((ROOT / "worker/adapters").glob("*/weights.py")):
+        module = importlib.import_module(f"worker.adapters.{path.parent.name}.weights")
+        found += [value for value in vars(module).values() if isinstance(value, ModelWeights)]
+    return found
+
+
+def test_every_pinned_model_is_in_the_download_script() -> None:
+    # A pin the script does not know would never reach the server: the worker would stop at start-up there.
+    pinned = _every_pinned_model()
+    assert BIREFNET_512 in pinned and FASHION_CLIP in pinned  # the discovery itself works
+    missing = [model.label for model in pinned if model not in load_script().MODELS]
+    assert missing == []
+
+
+def test_the_tech_stack_manifest_matches_the_pins_in_code() -> None:
+    # TECH_STACK.md §3.2 is for people; the code is the source. Each file's SHA-256 and size must be in the table.
+    manifest = (ROOT / "AGENTS/TECH_STACK.md").read_text(encoding="utf-8")
+    rows = [line for line in manifest.splitlines() if line.startswith("|")]
+    for model in _every_pinned_model():
+        for file in model.files:
+            row = next((line for line in rows if file.sha256 in line), None)
+            assert row is not None, f"{model.label} {file.name}: SHA-256 not in TECH_STACK.md"
+            assert f"`{file.name}`" in row and f"{file.size:,} B" in row, f"{model.label} {file.name}: stale row"
 
 
 # ── the download script ─────────────────────────────────────────────────────

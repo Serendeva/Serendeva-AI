@@ -27,6 +27,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.worker
+      args:
+        INSTALL_AI: 'true' # mediapipe for the avatar's photo flow (decision 0002)
     image: serendeva-ai-worker:dev
     restart: unless-stopped
     env_file:
@@ -52,7 +54,8 @@ services:
       redis:
         condition: service_healthy
 
-  # One-shot downloader for the local models (FashionCLIP 606 MB, U2-Netp 4.6 MB): not part of `docker compose up`
+  # One-shot downloader for the local models (FashionCLIP 606 MB, BiRefNet 940 MB, U2-Netp 4.6 MB, MediaPipe pose
+  # 5.8 MB): not part of `docker compose up`
   # because the download is large. The worker needs them now that it takes `garment:process` jobs, so run this once
   # before the first `docker compose up`. It fetches U2-Netp too: the mount hides the copy baked into the image.
   #   docker compose run --rm --build weights
@@ -64,6 +67,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.worker
+      args:
+        INSTALL_AI: 'true' # the same image as the worker, so it is built once
     image: serendeva-ai-worker:dev
     user: '0:0'
     restart: 'no'

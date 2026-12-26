@@ -1,0 +1,41 @@
+# syntax=docker/dockerfile:1
+# Measurement-only image; build with tag serendeva-ai-worker:bl151-u2netp-measurement.
+# The retained core image remains the comparison baseline.
+FROM serendeva-ai-worker:bl151-core
+
+USER root
+
+COPY scripts/measurements/requirements-u2netp.txt /tmp/requirements-u2netp.txt
+RUN python -m pip install --no-cache-dir -r /tmp/requirements-u2netp.txt \
+    && rm /tmp/requirements-u2netp.txt
+
+RUN python - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+from urllib.request import urlopen
+
+url = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx"
+model_path = Path("/opt/serendeva/weights/u2netp/v0.0.0/u2netp.onnx")
+expected_sha256 = "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
+model_path.parent.mkdir(parents=True, exist_ok=True)
+
+with urlopen(url, timeout=30) as response, model_path.open("wb") as model_file:
+    while chunk := response.read(1024 * 1024):
+        model_file.write(chunk)
+
+actual_sha256 = sha256(model_path.read_bytes()).hexdigest()
+print(f"u2netp.onnx SHA-256: {actual_sha256}")
+if actual_sha256 != expected_sha256:
+    model_path.unlink(missing_ok=True)
+    raise SystemExit("u2netp.onnx SHA-256 verification failed")
+
+model_path.chmod(0o444)
+model_path.parent.chmod(0o755)
+PY
+
+COPY --chown=10001:10001 scripts/measurements/u2netp_probe.py /app/u2netp_probe.py
+USER 10001
+
+# Run explicitly with: docker run --rm --entrypoint python \
+#   serendeva-ai-worker:bl151-u2netp-measurement /app/u2netp_probe.py
+# The worker's inherited CMD remains unchanged for worker/RAM measurements.

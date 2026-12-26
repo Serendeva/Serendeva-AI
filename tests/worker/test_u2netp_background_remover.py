@@ -21,12 +21,12 @@ from worker.adapters.u2netp.u2netp_background_remover import (
     MIN_FOREGROUND_SHARE,
     U2NetpBackgroundRemover,
     cut_out,
-    foreground_share,
     normalise_mask,
     preprocess,
     to_alpha,
 )
 from worker.adapters.u2netp.weights import U2NETP
+from worker.utils.cutout import foreground_share
 
 
 class FakeSession:

@@ -35,12 +35,12 @@ Why BullMQ and not something Python-native (Celery/RQ/Arq)? The queue is the **c
 | Capability | Library / model | Phase | Status |
 |---|---|---|---|
 | Clothing classification | **FashionCLIP 2.0, local** (ONNX export, `onnxruntime`; owner decision 2026-11-26, no paid API). Adapter in `worker/adapters/fashion_clip/` | 1 | adapter built; handler registered (2026-12-20); rig run pending |
-| Body landmarks | **MediaPipe** `0.10.18` | 1 | adapter planned |
-| Image ops | **OpenCV (headless)** `4.10.0.84`, **Pillow** `11.0.0` | 1 | planned |
-| Mesh / `.glb` | **trimesh** (numpy only), a procedural mannequin; Open3D rejected (400 MB, and `0.18.0` has no Python 3.12 wheel) | 1 | planned, decided 2026-12-05 |
+| Body landmarks | **MediaPipe** `1.5.0` (decision 0002), pose landmarker `lite` | 1 | adapter in `worker/adapters/mediapipe/` (BL-109); proportions only, not checked on real people |
+| Image ops | **Pillow** `11.0.0`; OpenCV only as the `opencv-contrib-python` that MediaPipe brings (do not add a second `cv2` package) | 1 | Pillow in use |
+| Mesh / `.glb` | **trimesh** `5.2.5` (numpy only), a procedural mannequin; Open3D rejected (400 MB, and `0.18.0` has no Python 3.12 wheel) | 1 | adapter in `worker/adapters/mannequin/` (BL-110) |
 | Colour extraction | **scikit-learn** `1.6.0` (K-Means), **webcolors** | 1 | planned |
 | Clothing embeddings | **FashionCLIP** (Marqo) | 2 | planned |
-| Background removal | **U²-Netp** (ONNX) run with `onnxruntime`, local, no `rembg`; **SAM** later | 1 (SAM: 2) | adapter in `worker/adapters/u2netp/`, decided 2026-12-05; quality on real photos not checked |
+| Background removal | **BiRefNet 512** (ONNX) run with `onnxruntime`, local, no `rembg` (decision 0003); **U²-Netp** kept as the fallback (`BACKGROUND_REMOVER_ADAPTER=u2netp`); a garment segmenter for people wearing the garment later | 1 | adapters in `worker/adapters/birefnet/` and `worker/adapters/u2netp/`; compared on 100 real photos (decision 0003); not measured on the deploy server |
 | Heavy ML runtime | **PyTorch**, torchvision, transformers | 2 | commented out |
 | 3D garment generation | **Replicate** (hosted) | 1–2 | planned |
 | Body model | **SMPL-X** | 2 | planned |
@@ -111,12 +111,109 @@ not a loader: each adapter loads its own model.
 | FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/tokenizer.json` | `tokenizer.json` | 2,224,119 B | `f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd` | MIT | same |
 | FashionCLIP 2.0 | `7e3ba62` | `…/resolve/<revision>/onnx/preprocessor_config.json` | `preprocessor_config.json` | 468 B | `5df7e578c37e907a431daf47fd592fc49fa50d23ed4c41285a0a34a58a9d2e06` | MIT | same |
 | U²-Netp | `309c846` (the file's SHA-256 prefix: the source has no revision) | `https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx` (a GitHub release asset of the `rembg` project that republishes the U-2-Net weights; only the file is used, not the package) | `u2netp.onnx` | 4,574,861 B | `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8` | Apache-2.0 per the U-2-Net repository; not checked against this copy | background removal (`worker/adapters/u2netp/`, BL-099) |
+| BiRefNet 512 (`ZhengPeng7/BiRefNet_512x512`, ONNX export, fp32) | `b0b30af` (`b0b30aff33d009f6bcd7dacdc3cdcf2f8f42175b`) | `https://huggingface.co/onnx-community/BiRefNet_512x512-ONNX/resolve/<revision>/onnx/model.onnx` | `model.onnx` | 940,413,603 B | `617a11ca04cb13a2817bfad605969b4a9a040fceedbaaa46348a3957f0f6c254` (Hugging Face's own) | MIT | background removal, the default (`worker/adapters/birefnet/`, decision 0003) |
+| MediaPipe pose landmarker (`lite`, float16, v1) | `lite-float16-1` (the version is in the URL; the source has no revision) | `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task` | `pose_landmarker_lite.task` | 5,777,746 B | `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a` | Apache-2.0 expected; **not checked** (model card not read) | the body-photo flow of `avatar:generate` (BL-109) |
 
-FashionCLIP is **mounted, not baked** (rule 6): at 606 MB it would more than double the image.
+FashionCLIP and BiRefNet are **mounted, not baked** (rule 6): at 606 MB and 940 MB they would more than double the image.
 `scripts/fetch_model_weights.py` downloads it (resumable, SHA-256 checked before the file is moved into place).
 U²-Netp is **baked** (rule 3): `Dockerfile.worker` runs `python scripts/fetch_model_weights.py --only u2netp`, so a changed or
 truncated file fails the build. If the weights folder is also mounted over `MODEL_WEIGHTS_DIR`, the mount hides the baked copy, so
 the fetch script (without `--only`) puts U²-Netp in the mounted folder too.
+
+### 3.3 BL-151 measurements: historical experiments and integrated worker
+
+The core, U²-Netp and FashionCLIP results below are historical isolated experiments on separate images. They remain
+useful as component and baseline measurements, but do not describe the integrated worker. The integrated candidate
+results are recorded separately below. Image content size and Docker displayed size are distinct measurements.
+
+**Core worker baseline (`INSTALL_AI=false`)**
+
+| Measurement | Historical result |
+|---|---:|
+| Image | `serendeva-ai-worker:bl151-core` |
+| Image content size | 77,703,824 bytes (77.7 MB) |
+| Docker displayed size | 343 MB |
+| Build duration | 35.42 seconds |
+| Idle RAM | Six samples: 53.90, 54.15, 53.90, 53.90, 53.90 and 53.91 MiB; median 53.90 MiB |
+
+This baseline predates the current combined dependency image; its content size and idle RAM are not measurements of
+the current `INSTALL_AI=true` worker.
+
+**U²-Netp isolated fallback experiment**
+
+| Measurement | Historical result |
+|---|---:|
+| Image | `serendeva-ai-worker:bl151-u2netp-measurement` |
+| Image content size | 131,130,278 bytes (131.1 MB) |
+| Docker displayed size | 553 MB |
+| Initial experiment image build | 41.00 seconds |
+| Content-size increase over the core image | Approximately 53.4 MB |
+| CPU inference | 20 synthetic-input iterations in 17.906837 seconds |
+| Highest observed live Docker stats sample | 430.8 MiB; not a definitive peak |
+
+This image measured the U²-Netp fallback path. Decision 0003 now selects BiRefNet as the default background remover;
+these U²-Netp results do not measure the default path.
+
+**FashionCLIP isolated experiment**
+
+| Measurement | Historical result |
+|---|---:|
+| Image | `serendeva-ai-worker:bl151-fashionclip-measurement` |
+| Image content size | 134,737,575 bytes (134.7 MB) |
+| Docker displayed size | 569 MB |
+| Model assets | 608,029,100 bytes, mounted separately and not baked into the image |
+| Model load, hold-enabled run | 3.005410 seconds |
+| Process high-water RSS after load | 924.6 MiB |
+| Process high-water RSS after classification | 924.9 MiB |
+| One live Docker stats sample | 888.9 MiB; not a peak |
+
+The probe classified a synthetic transparent PNG, not a real garment through `garment:process`. It predates PR #82's
+classifier label and confidence changes, so its classification output is not validation of the current classifier.
+
+Do not combine these isolated readings into an end-to-end RAM figure. Decision 0003 reports about 3.5 GB needed for
+BiRefNet: a 3.0 GB peak in the comparison and about 3.5 GB through the adapter itself, on top of the worker's other
+models. That evidence is from an Apple M4 under Docker and is not a measurement of the integrated Docker worker.
+
+**Integrated worker candidate**
+
+| Measurement | Verified result |
+|---|---:|
+| Image | `serendeva-ai-worker:bl151-integrated-candidate` |
+| Platform / Dockerfile / build argument | `linux/arm64` / `Dockerfile.worker` / `INSTALL_AI=true` |
+| Image content size | 395,258,534 bytes (approximately 395.3 MB) |
+| Docker displayed disk usage | 1.6 GB |
+| Build context | 302.53 KB |
+| Build duration | Not measured with a wall-clock timer |
+| Runtime user | UID 10001 (`serendeva`) |
+| Mounted weights | BiRefNet, FashionCLIP and Pose Landmarker; read-only; all five external model files readable by UID 10001 |
+| Idle Docker-reported memory | Six `docker stats --no-stream` samples; every sample was 2.046 GiB |
+
+U²-Netp is baked into this image. The other five model files were mounted read-only from the host. Image content size and
+Docker displayed disk usage are not interchangeable. Build-step timing was not used to estimate total build duration.
+The idle figure is Docker-reported container memory, not process RSS and not a universal peak.
+
+One real garment job was submitted through the API. Upload returned HTTP 202 for garment
+`cmy3yu0650009azrr8ntofc8r`; the worker logged `garment:process done (confidence=0.48)`. The API later returned status
+`READY`, `primaryColor` `#CAC7CB`, and both processed-image and thumbnail URLs. Processed outputs were stored in the
+dedicated RustFS assets bucket. This was one real job, not a synthetic probe.
+
+| Job memory observation | Verified result |
+|---|---:|
+| Samples | 120 Docker stats samples, from 2026-12-26 10:45:46 to 10:50:21 Sri Lanka time |
+| Highest observed live sample | 3.760 GiB at 10:45:54 Sri Lanka time |
+| Worker handler completion | 10:46:01 Sri Lanka time |
+| Final sample | 2.537 GiB at 10:50:21 Sri Lanka time |
+| Sampling interval | Approximately 2–3 seconds, including command overhead |
+| CSV | `~/bl151-measurements/garment-job-memory.csv` |
+
+The 3.760 GiB value is the highest observed Docker-reported sample in this measurement window, not an absolute
+instantaneous peak and not process RSS. It is approximately 4.037 decimal GB. No further or concurrent-workload test
+was performed.
+
+**Capacity assessment:** 2 GiB does not fit this observed idle state: 2.046 GiB was reported in each idle sample.
+The one-job observation of 3.760 GiB is 0.240 GiB below 4 GiB, a narrow observed margin that does not establish safe
+operation at a 4 GiB limit. Since 3.760 GiB is approximately 4.037 decimal GB, it exceeds a 4 GB decimal limit. The
+worker is not proven safe for a 4 GB deployment.
 
 ---
 

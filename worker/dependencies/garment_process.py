@@ -8,6 +8,7 @@ fake classification is never written into a real wardrobe).
 from __future__ import annotations
 
 from shared.exceptions import ConfigurationError
+from worker.adapters.birefnet.birefnet_background_remover import BiRefNetBackgroundRemover
 from worker.adapters.fashion_clip.fashion_clip_classifier import FashionClipClassifier, FashionClipModel
 from worker.adapters.pillow.pillow_imaging import PillowImaging
 from worker.adapters.u2netp.u2netp_background_remover import U2NetpBackgroundRemover
@@ -20,7 +21,12 @@ from worker.ports.outbound.garment_imaging import GarmentImagingPort
 
 
 def get_background_remover() -> BackgroundRemoverPort:
-    return U2NetpBackgroundRemover.load(settings.MODEL_WEIGHTS_DIR)
+    # Decision 0003: BiRefNet is the main remover; U²-Netp stays as the fallback for a box without the memory.
+    if settings.BACKGROUND_REMOVER_ADAPTER == "birefnet":
+        return BiRefNetBackgroundRemover.load(settings.MODEL_WEIGHTS_DIR)
+    if settings.BACKGROUND_REMOVER_ADAPTER == "u2netp":
+        return U2NetpBackgroundRemover.load(settings.MODEL_WEIGHTS_DIR)
+    raise ConfigurationError("BACKGROUND_REMOVER_ADAPTER must be 'birefnet' or 'u2netp'")
 
 
 def get_garment_classifier() -> GarmentClassifierPort:

@@ -9,24 +9,33 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    ORT_DISABLE_TELEMETRY=1
+    ORT_DISABLE_TELEMETRY=1 \
+    MPLCONFIGDIR=/tmp/matplotlib
 
 WORKDIR /app
 
 # Dependencies first so this layer is cached until a requirements file changes.
-# requirements-ai.txt (mediapipe, open3d, ...) is heavy and installed per phase:
+# requirements-ai.txt (mediapipe, ...) is heavy and installed per phase (adds about 900 MB, decision 0002):
 #   docker build --build-arg INSTALL_AI=true -f Dockerfile.worker .
+# mediapipe's native library needs libEGL and libGLESv2, and its OpenCV needs libGL and libglib, none of which
+# python:3.12-slim has. They are installed only in the INSTALL_AI branch, so the default image does not grow.
 COPY requirements.txt requirements-ai.txt ./
 ARG INSTALL_AI=false
 RUN pip install -r requirements.txt \
- && if [ "$INSTALL_AI" = "true" ]; then pip install -r requirements-ai.txt; fi
+ && if [ "$INSTALL_AI" = "true" ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends libegl1 libgles2 libgl1 libglib2.0-0 \
+      && rm -rf /var/lib/apt/lists/* \
+      && pip install -r requirements-ai.txt; \
+    fi
 
 COPY shared ./shared
 COPY worker ./worker
 # The worker may call the FIM in-process (FIM_ADAPTER=in_process), so the package ships in this image.
 COPY fim ./fim
 # U2-Netp (background removal) is 4.6 MB, so it is baked into the image and checked against its pinned SHA-256 in
-# the same step (TECH_STACK.md §3.2, rules 3 and 6). FashionCLIP (606 MB) is mounted instead, not baked. The same
+# the same step (TECH_STACK.md §3.2, rules 3 and 6). FashionCLIP (606 MB) and BiRefNet (940 MB, the default remover,
+# decision 0003) are mounted instead, not baked. The same
 # script is what the one-shot `weights` service runs to fill that mount (`docker compose run --rm weights`); the
 # worker itself never downloads anything.
 COPY scripts/fetch_model_weights.py ./scripts/fetch_model_weights.py
