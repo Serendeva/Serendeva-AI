@@ -1,0 +1,2 @@
+# Measurement-only FashionCLIP addition; do not add to production manifests here.
+tokenizers==0.23.3

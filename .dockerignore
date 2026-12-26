@@ -12,6 +12,7 @@ graphify-out
 **/__pycache__
 **/*.py[cod]
 .venv
+.venv-bl151-fetch
 venv
 .pytest_cache
 .mypy_cache
