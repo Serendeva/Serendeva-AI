@@ -23,6 +23,7 @@ from worker.adapters.fashion_clip import fashion_clip_classifier as module
 from worker.adapters.fashion_clip.fashion_clip_classifier import FashionClipClassifier, FashionClipModel
 from worker.adapters.fashion_clip.labels import CATEGORY_LABELS, PROMPT, STYLE_LABELS, tag_for
 from worker.jobs.dispatcher import JobDispatcher
+from worker.jobs.garment_image import GarmentImagePipeline
 from worker.jobs.handlers.garment_process import GarmentProcessHandler
 
 # CLIP's real preprocessing values (preprocessor_config.json of the pinned revision).
@@ -261,7 +262,7 @@ async def test_its_answer_goes_through_the_real_handler_and_dispatcher_as_a_vali
             return b"webp"
 
     session.image = looks_like(jeans=1.0, CASUAL=1.0)
-    handler = GarmentProcessHandler(Store(), Remover(), FashionClipClassifier(model), Imaging())
+    handler = GarmentProcessHandler(Store(), GarmentImagePipeline(Remover(), FashionClipClassifier(model), Imaging()))
     dispatcher = JobDispatcher([handler], worker_version="serendeva-ai@test")
     envelope = await dispatcher.process(job_name="garment:process", job_id=job["jobId"], data=job,
                                         attempts_made=0, max_attempts=3)

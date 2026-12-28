@@ -16,6 +16,7 @@ from shared.contracts import parse_result
 from shared.exceptions import BackgroundRemovalError, ClassificationFailedError, ImageDownloadError
 from worker.jobs.dispatcher import JobDispatcher
 from worker.jobs.errors import RetryableJobError
+from worker.jobs.garment_image import GarmentImagePipeline
 from worker.jobs.handlers.garment_process import GarmentProcessHandler
 from worker.ports.outbound.garment_classifier import GarmentClassification
 
@@ -84,7 +85,7 @@ class Imaging:
 def build(*, store=None, remover=None, classifier=None, imaging=None):  # noqa: ANN001, ANN201
     store, remover = store or Store(), remover or Remover()
     classifier, imaging = classifier or Classifier(), imaging or Imaging()
-    handler = GarmentProcessHandler(store, remover, classifier, imaging)
+    handler = GarmentProcessHandler(store, GarmentImagePipeline(remover, classifier, imaging))
     dispatcher = JobDispatcher([handler], worker_version="serendeva-ai@test", clock=lambda: NOW)
     return dispatcher, store, remover, classifier
 

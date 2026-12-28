@@ -14,6 +14,7 @@ from worker.adapters.pillow.pillow_imaging import PillowImaging
 from worker.adapters.u2netp.u2netp_background_remover import U2NetpBackgroundRemover
 from worker.config import settings
 from worker.dependencies.object_store import get_object_store
+from worker.jobs.garment_image import GarmentImagePipeline
 from worker.jobs.handlers.garment_process import GarmentProcessHandler
 from worker.ports.outbound.background_remover import BackgroundRemoverPort
 from worker.ports.outbound.garment_classifier import GarmentClassifierPort
@@ -40,10 +41,10 @@ def get_garment_imaging() -> GarmentImagingPort:
     return PillowImaging()
 
 
-def get_garment_process_handler() -> GarmentProcessHandler:
-    return GarmentProcessHandler(
-        get_object_store(),
-        get_background_remover(),
-        get_garment_classifier(),
-        get_garment_imaging(),
-    )
+def get_garment_image_pipeline() -> GarmentImagePipeline:
+    """Load the models once. `catalog:process` shares this object instead of loading a second copy."""
+    return GarmentImagePipeline(get_background_remover(), get_garment_classifier(), get_garment_imaging())
+
+
+def get_garment_process_handler(pipeline: GarmentImagePipeline | None = None) -> GarmentProcessHandler:
+    return GarmentProcessHandler(get_object_store(), pipeline or get_garment_image_pipeline())

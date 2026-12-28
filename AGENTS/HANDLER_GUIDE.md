@@ -133,6 +133,7 @@ Each plan: what the platform does today, what to build, the write order, failure
 - **Platform:** the contract is bumped (1.2.0); the vendor module and a `catalog` listener are **not built** (the API's `QueueEventsListener` watches `garment`, `avatar`, `outfit` only).
 - **Approach:** reuse the `garment:process` pipeline classes with vendor paths (`vendors/{vendorId}/catalog/{catalogItemId}/`); treat `vendorHints` as evidence only (the platform keeps vendor-supplied values); optional 3D → `asset3d`; `extra` for output with no typed field.
 - **Gate:** do not register this handler (and so do not consume `catalog`) until the platform listens, or results are never persisted.
+- **Built (2026-12-28, BL-118), not registered:** `worker/jobs/handlers/catalog_process.py`, on the pipeline now shared with `garment:process` (`worker/jobs/garment_image.py`). It writes `processed.png` then `thumb.webp` inside `vendors/{vendorId}/catalog/{catalogItemId}/` and refuses an original outside that folder (`INPUT_ASSET_MISSING`). `vendorHints` never reach a model and are not copied into the result. `options.generate3d` is not honoured: `asset3d` is null (no mesh generator). To switch it on once BL-054 has merged, see the docstring of `worker/dependencies/catalog_process.py`; the platform's real payload should replace the contract-only fixture then. The generated `VendorHints` model rejects partial or empty hints (`PROGRESS.md` §2): fix that before the platform sends them.
 
 ### 5.7 `body:measure` (`BodyMeasureData` → `BodyMeasureResult`)
 

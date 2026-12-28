@@ -12,7 +12,11 @@ stops here, with a ConfigurationError, before it takes any job.
 `avatar:render-try-on`, which has no handler: a try-on job that reaches this worker fails at once with "No handler"
 instead of waiting. That is the product's state (try-on is deferred and the platform has an off switch for it, N6).
 
-Pending handlers: garment:generate-3d, body:measure, avatar:render-try-on, catalog:process (each needs a real adapter).
+`catalog:process` is built (`worker/jobs/handlers/catalog_process.py`, wired in `dependencies/catalog_process.py`)
+but NOT registered: that would make the worker consume the `catalog` queue, and the platform does not listen to it
+until BL-054.
+
+Pending handlers: garment:generate-3d, body:measure, avatar:render-try-on (each needs a real adapter).
 """
 from worker.adapters.fim_client.in_process_fim import InProcessFimRecommender
 from worker.config import settings
